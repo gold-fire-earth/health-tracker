@@ -1,31 +1,19 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { CATEGORY_NAMES, type Category, type Recipe } from '../db/database';
 import { useRecipeStore } from '../stores/recipeStore';
-import { CATEGORY_LABELS, type Category, type Recipe } from '../db/database';
+import { Sheet } from '../components/Sheet';
+import { FOOD_DATA } from '../data/foodSources';
 
-const MEAL_OPTIONS = [
-  { key: 'all', label: '全部餐段' },
-  { key: 'breakfast', label: '🌅 早餐' },
-  { key: 'lunch', label: '☀️ 午餐' },
-  { key: 'dinner', label: '🌙 晚餐' },
-  { key: 'snack', label: '🍎 加餐' },
-] as const;
-
-const CATEGORY_OPTIONS: Array<{ key: Category | 'all'; label: string }> = [
-  { key: 'all', label: '全部类别' },
-  { key: 'breakfast', label: CATEGORY_LABELS.breakfast },
-  { key: 'staple', label: CATEGORY_LABELS.staple },
-  { key: 'meat', label: CATEGORY_LABELS.meat },
-  { key: 'home-cooking', label: CATEGORY_LABELS['home-cooking'] },
-  { key: 'vegetable', label: CATEGORY_LABELS.vegetable },
-  { key: 'hotpot', label: CATEGORY_LABELS.hotpot },
-  { key: 'fast-food', label: CATEGORY_LABELS['fast-food'] },
-  { key: 'packaged', label: CATEGORY_LABELS.packaged },
-  { key: 'fruit', label: CATEGORY_LABELS.fruit },
-  { key: 'snack-dessert', label: CATEGORY_LABELS['snack-dessert'] },
-  { key: 'beverage', label: CATEGORY_LABELS.beverage },
+const MEALS: Array<{ key: Recipe['mealType']; label: string }> = [
+  { key: 'breakfast', label: '早餐' },
+  { key: 'lunch', label: '午餐' },
+  { key: 'dinner', label: '晚餐' },
+  { key: 'snack', label: '加餐' },
 ];
 
-const EMPTY_FORM: Omit<Recipe, 'id'> = {
+const CATEGORIES = Object.keys(CATEGORY_NAMES) as Category[];
+
+const EMPTY: Omit<Recipe, 'id'> = {
   name: '',
   mealType: 'lunch',
   category: 'home-cooking',
@@ -44,290 +32,287 @@ export default function Recipes() {
   const update = useRecipeStore((s) => s.update);
   const remove = useRecipeStore((s) => s.remove);
 
-  const [search, setSearch] = useState('');
-  const [mealFilter, setMealFilter] = useState<string>('all');
-  const [catFilter, setCatFilter] = useState<Category | 'all'>('all');
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<Category | 'all'>('all');
+  const [editing, setEditing] = useState<Recipe | null>(null);
+  const [form, setForm] = useState<Omit<Recipe, 'id'>>(EMPTY);
+  const [open, setOpen] = useState(false);
 
-  const filtered = useMemo(() => {
-    let list = recipes;
-    if (mealFilter !== 'all') {
-      list = list.filter((r) => r.mealType === mealFilter);
+  const list = useMemo(() => {
+    let out = recipes;
+    if (category !== 'all') out = out.filter((r) => r.category === category);
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      out = out.filter((r) => r.name.toLowerCase().includes(q));
     }
-    if (catFilter !== 'all') {
-      list = list.filter((r) => r.category === catFilter);
-    }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      list = list.filter((r) => r.name.toLowerCase().includes(q));
-    }
-    return list;
-  }, [recipes, mealFilter, catFilter, search]);
+    return out;
+  }, [recipes, category, query]);
+
+  const openNew = () => {
+    setEditing(null);
+    setForm(EMPTY);
+    setOpen(true);
+  };
 
   const openEdit = (r: Recipe) => {
-    setEditingId(r.id!);
-    setForm({
-      name: r.name,
-      mealType: r.mealType,
-      category: r.category,
-      calories: r.calories,
-      protein: r.protein,
-      carbs: r.carbs,
-      fat: r.fat,
-      servingSize: r.servingSize,
-      servingUnit: r.servingUnit,
-      isPreset: r.isPreset,
-    });
-    setShowForm(true);
+    setEditing(r);
+    setForm({ ...r });
+    setOpen(true);
   };
 
-  const openAdd = () => {
-    setEditingId(null);
-    setForm({ ...EMPTY_FORM });
-    setShowForm(true);
-  };
-
-  const handleSave = () => {
+  const save = async () => {
     if (!form.name.trim()) return;
-    if (editingId) {
-      update(editingId, form);
-    } else {
-      add(form);
+    let payload = { ...form };
+    // 内置条目：营养值由「每 100 g × 份量」算，避免手改后和来源对不上
+    const per100 = editing?.per100;
+    if (per100 && form.servingSize > 0) {
+      const k = form.servingSize / 100;
+      payload = {
+        ...payload,
+        calories: Math.round(per100.calories * k),
+        protein: Math.round(per100.protein * k * 10) / 10,
+        carbs: Math.round(per100.carbs * k * 10) / 10,
+        fat: Math.round(per100.fat * k * 10) / 10,
+      };
     }
-    setShowForm(false);
+    if (!payload.calories && !per100) return;
+    if (editing?.id) {
+      await update(editing.id, payload);
+    } else {
+      await add(payload);
+    }
+    setOpen(false);
   };
 
-  const handleDelete = () => {
-    if (editingId) {
-      remove(editingId);
-      setShowForm(false);
+  const destroy = async () => {
+    if (editing?.id) {
+      await remove(editing.id);
+      setOpen(false);
     }
   };
 
   return (
-    <div className="p-4 pt-6 max-w-lg mx-auto space-y-4">
-      <h1 className="text-2xl font-bold text-gray-800">食谱库</h1>
-
-      {/* Search */}
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="搜索食谱..."
-        className="input-field"
-      />
-
-      {/* Filters: two dropdowns side by side */}
-      <div className="grid grid-cols-2 gap-2">
-        <select
-          value={mealFilter}
-          onChange={(e) => setMealFilter(e.target.value)}
-          className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 appearance-none"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E")`,
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'right 12px center',
-            paddingRight: '32px',
-          }}
-        >
-          {MEAL_OPTIONS.map((opt) => (
-            <option key={opt.key} value={opt.key}>{opt.label}</option>
-          ))}
-        </select>
-        <select
-          value={catFilter}
-          onChange={(e) => setCatFilter(e.target.value as Category | 'all')}
-          className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 appearance-none"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E")`,
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'right 12px center',
-            paddingRight: '32px',
-          }}
-        >
-          {CATEGORY_OPTIONS.map((opt) => (
-            <option key={opt.key} value={opt.key}>{opt.label}</option>
-          ))}
-        </select>
+    <div className="page-enter">
+      <div className="pagehead">
+        <h1>
+          食物库
+          <small>本地 {recipes.length} 项</small>
+        </h1>
+        <div className="meta">
+          数据 · USDA + TFND
+          <br />
+          数据版本 {FOOD_DATA.version}
+        </div>
       </div>
 
-      {/* Count */}
-      <p className="text-sm text-gray-400">{filtered.length} 个食谱</p>
+      <div className="row" style={{ gap: 14, marginTop: 12 }}>
+        <input
+          className="field"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="搜食物名，例如「鸡胸」"
+          aria-label="搜索食物库"
+        />
+        <button className="btn btn-sm" onClick={openNew}>
+          ＋ 新建
+        </button>
+      </div>
 
-      {/* List */}
-      {filtered.length === 0 ? (
-        <p className="text-center text-gray-400 py-12">没有找到</p>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => openEdit(r)}
-              className="card w-full text-left flex items-center justify-between active:bg-gray-50"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-gray-700">{r.name}</p>
-                  {r.isPreset && (
-                    <span className="text-xs bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded">预设</span>
-                  )}
-                </div>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {r.servingSize}{r.servingUnit}/份 · {CATEGORY_LABELS[r.category] || r.category} · P{r.protein}g C{r.carbs}g F{r.fat}g
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-lg font-bold text-energy-500">{r.calories}</p>
-                <p className="text-xs text-gray-400">kcal</p>
-              </div>
-            </button>
-          ))}
+      <p className="note" style={{ marginTop: 10 }}>
+        营养值来自 TFND（单一食物）与 USDA（组合菜，按食材克数计算）；点开任一条可看每 100 g、食材与来源。自建条目按你填写的值。
+      </p>
+
+      <div className="chips" style={{ marginTop: 12 }}>
+        <button className={`chip${category === 'all' ? ' on' : ''}`} onClick={() => setCategory('all')}>
+          全部
+        </button>
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            className={`chip${category === c ? ' on' : ''}`}
+            onClick={() => setCategory(c)}
+          >
+            {CATEGORY_NAMES[c]}
+          </button>
+        ))}
+      </div>
+
+      <section className="section" style={{ marginTop: 18 }}>
+        <div className="section-h">
+          <h2>{category === 'all' ? '全部条目' : CATEGORY_NAMES[category]}</h2>
+          <span className="stamp">{list.length} 项</span>
+          <span className="sum">按名称排序</span>
         </div>
-      )}
+        {list.slice(0, 120).map((r) => (
+          <button className="entry" key={r.id} onClick={() => openEdit(r)}>
+            <span className="t">{r.servingSize}{r.servingUnit}</span>
+            <span className="name">
+              {r.name}
+              <small>
+                P {r.protein} · C {r.carbs} · F {r.fat}
+              </small>
+            </span>
+            <i className="leader" />
+            <span className="kcal">{r.calories}</span>
+          </button>
+        ))}
+        {list.length === 0 && (
+          <div className="empty">
+            <span>没有匹配的条目</span>
+            <button onClick={openNew}>＋ 新建一条</button>
+          </div>
+        )}
+      </section>
 
-      {/* Add Button */}
-      <button onClick={openAdd} className="btn-primary w-full flex items-center justify-center gap-2">
-        <span>+</span> 新建食谱
-      </button>
+      {open && (
+        <Sheet
+          title={editing ? '改一条食物' : '新建食物'}
+          onClose={() => setOpen(false)}
+          footer={
+            <>
+              {editing && !editing.isPreset && (
+                <button className="btn-quiet" onClick={destroy}>
+                  删除
+                </button>
+              )}
+              <button className="btn" style={{ marginLeft: 'auto' }} onClick={save} disabled={!form.name.trim()}>
+                保存
+              </button>
+            </>
+          }
+        >
+          <label className="field-label">名称</label>
+          <input
+            className="field"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            placeholder="例如：番茄牛腩"
+            autoFocus
+          />
 
-      {/* Recipe Form Modal */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-white">
-          <div className="flex items-center justify-between p-4 border-b border-gray-100">
-            <button onClick={() => setShowForm(false)} className="text-gray-400 text-lg">✕</button>
-            <h2 className="font-semibold text-gray-700">{editingId ? '编辑食谱' : '新建食谱'}</h2>
-            <button onClick={handleSave} className="text-primary-500 font-semibold">保存</button>
+          <p className="field-label" style={{ marginTop: 14 }}>餐段</p>
+          <div className="seg">
+            {MEALS.map((m) => (
+              <button
+                key={m.key}
+                className={form.mealType === m.key ? 'on' : ''}
+                onClick={() => setForm({ ...form, mealType: m.key })}
+              >
+                {m.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {/* Name */}
-            <div>
-              <label className="text-sm text-gray-500 block mb-1">名称</label>
-              <input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="input-field"
-                placeholder="例如：鸡胸肉沙拉"
-              />
-            </div>
+          <p className="field-label" style={{ marginTop: 14 }}>分类</p>
+          <select
+            className="field"
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
+          >
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_NAMES[c]}
+              </option>
+            ))}
+          </select>
 
-            {/* Meal Type */}
-            <div>
-              <label className="text-sm text-gray-500 block mb-1">餐段</label>
-              <div className="grid grid-cols-4 gap-2">
-                {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => setForm({ ...form, mealType: m })}
-                    className={`py-2 rounded-lg text-sm transition-colors ${
-                      form.mealType === m
-                        ? 'bg-primary-400 text-white font-medium'
-                        : 'bg-gray-50 text-gray-500'
-                    }`}
-                  >
-                    {{ breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '加餐' }[m]}
-                  </button>
-                ))}
-              </div>
+          <div style={{ marginTop: 16 }}>
+            <p className="field-label">
+              每份营养
+              {editing?.per100 ? '（内置条目：按每 100 g × 份量自动计算）' : ''}
+            </p>
+            <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+              {([
+                ['calories', '热量', 'kcal'],
+                ['protein', '蛋白', 'g'],
+                ['carbs', '碳水', 'g'],
+                ['fat', '脂肪', 'g'],
+              ] as const).map(([key, label, unit]) => (
+                <div key={key} style={{ flex: '1 1 80px' }}>
+                  <label className="field-label">{label}（{unit}）</label>
+                  <input
+                    className="field field-num"
+                    type="number"
+                    inputMode="decimal"
+                    value={form[key] as number}
+                    disabled={Boolean(editing?.per100)}
+                    onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) })}
+                  />
+                </div>
+              ))}
             </div>
+          </div>
 
-            {/* Category */}
-            <div>
-              <label className="text-sm text-gray-500 block mb-1">类别</label>
-              <select
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
-                className="input-field"
-              >
-                {CATEGORY_OPTIONS.filter((o) => o.key !== 'all').map((opt) => (
-                  <option key={opt.key} value={opt.key}>{opt.label}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Calories */}
-            <div>
-              <label className="text-sm text-gray-500 block mb-1">每份热量 (kcal)</label>
-              <input
-                type="number"
-                value={form.calories}
-                onChange={(e) => setForm({ ...form, calories: Number(e.target.value) })}
-                className="input-field"
-              />
-            </div>
-
-            {/* Macros */}
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="text-sm text-gray-500 block mb-1">蛋白质 (g)</label>
+          <div style={{ marginTop: 16 }}>
+            <p className="field-label">一份是多少</p>
+            <div className="row" style={{ gap: 12 }}>
+              <div style={{ flex: 1 }}>
                 <input
+                  className="field field-num"
                   type="number"
-                  value={form.protein}
-                  onChange={(e) => setForm({ ...form, protein: Number(e.target.value) })}
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="text-sm text-gray-500 block mb-1">碳水 (g)</label>
-                <input
-                  type="number"
-                  value={form.carbs}
-                  onChange={(e) => setForm({ ...form, carbs: Number(e.target.value) })}
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label className="text-sm text-gray-500 block mb-1">脂肪 (g)</label>
-                <input
-                  type="number"
-                  value={form.fat}
-                  onChange={(e) => setForm({ ...form, fat: Number(e.target.value) })}
-                  className="input-field"
-                />
-              </div>
-            </div>
-
-            {/* Serving */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-sm text-gray-500 block mb-1">份量</label>
-                <input
-                  type="number"
+                  inputMode="decimal"
                   value={form.servingSize}
                   onChange={(e) => setForm({ ...form, servingSize: Number(e.target.value) })}
-                  className="input-field"
                 />
               </div>
-              <div>
-                <label className="text-sm text-gray-500 block mb-1">单位</label>
-                <select
+              <div style={{ width: 90 }}>
+                <input
+                  className="field"
                   value={form.servingUnit}
                   onChange={(e) => setForm({ ...form, servingUnit: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="g">克 (g)</option>
-                  <option value="ml">毫升 (ml)</option>
-                  <option value="个">个</option>
-                  <option value="份">份</option>
-                  <option value="碗">碗</option>
-                  <option value="片">片</option>
-                  <option value="根">根</option>
-                </select>
+                  placeholder="g"
+                />
               </div>
             </div>
-
-            {/* Delete */}
-            {editingId && !form.isPreset && (
-              <button
-                onClick={handleDelete}
-                className="w-full py-3 text-red-400 font-medium border border-red-200 rounded-xl active:bg-red-50"
-              >
-                删除食谱
-              </button>
-            )}
           </div>
-        </div>
+
+          {editing?.per100 && (
+            <div style={{ marginTop: 16, borderTop: '1px solid var(--rule)', paddingTop: 12 }}>
+              <p className="field-label">每 100 g</p>
+              <div className="macro">
+                <span className="n">热量</span>
+                <i className="leader" />
+                <b>{editing.per100.calories} kcal</b>
+              </div>
+              <div className="macro">
+                <span className="n">蛋白</span>
+                <i className="leader" />
+                <b>{editing.per100.protein} g</b>
+              </div>
+              <div className="macro">
+                <span className="n">碳水</span>
+                <i className="leader" />
+                <b>{editing.per100.carbs} g</b>
+              </div>
+              <div className="macro">
+                <span className="n">脂肪</span>
+                <i className="leader" />
+                <b>{editing.per100.fat} g</b>
+              </div>
+              <p className="note" style={{ marginTop: 8 }}>
+                膳食纤维 {editing.per100.fiber} g · 钠 {editing.per100.sodium} mg / 100 g
+              </p>
+            </div>
+          )}
+
+          {editing?.ingredients && editing.ingredients.length > 0 && (
+            <p className="note" style={{ marginTop: 12 }}>
+              食材：{editing.ingredients.map((i) => `${i.name} ${i.grams} g`).join('、')}
+            </p>
+          )}
+
+          {editing?.source && (
+            <p className="note" style={{ marginTop: 8 }}>
+              来源：{editing.source.name} · {editing.source.version} · 编号 {editing.source.ids.join(' / ')}
+            </p>
+          )}
+
+          {editing?.isPreset && (
+            <p className="note" style={{ marginTop: 8 }}>
+              内置条目会随数据版本更新被替换；自建条目不受影响。
+            </p>
+          )}
+        </Sheet>
       )}
     </div>
   );

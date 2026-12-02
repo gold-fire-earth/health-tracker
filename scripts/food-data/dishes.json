@@ -1,0 +1,1066 @@
+[
+  {
+    "name": "燕麦粥",
+    "meal": "breakfast",
+    "cat": "breakfast",
+    "unit": "g",
+    "items": [
+      [
+        "173904",
+        40
+      ],
+      [
+        "171265",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "水煮蛋",
+    "meal": "breakfast",
+    "cat": "breakfast",
+    "unit": "g",
+    "items": [
+      [
+        "171287",
+        100
+      ]
+    ],
+    "tfnd": "K0100101"
+  },
+  {
+    "name": "煎蛋",
+    "meal": "breakfast",
+    "cat": "breakfast",
+    "unit": "g",
+    "items": [
+      [
+        "171287",
+        50
+      ],
+      [
+        "171411",
+        5
+      ]
+    ]
+  },
+  {
+    "name": "豆浆",
+    "meal": "breakfast",
+    "cat": "beverage",
+    "unit": "ml",
+    "items": [
+      [
+        "172446",
+        250
+      ]
+    ],
+    "tfnd": "R5000101"
+  },
+  {
+    "name": "白吐司（2 片）",
+    "meal": "breakfast",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "174924",
+        70
+      ]
+    ],
+    "tfnd": "Q1000101"
+  },
+  {
+    "name": "全麦面包（2 片）",
+    "meal": "breakfast",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "172688",
+        80
+      ]
+    ],
+    "tfnd": "Q1000201"
+  },
+  {
+    "name": "馒头",
+    "meal": "breakfast",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "168894",
+        100
+      ],
+      [
+        "169655",
+        3
+      ],
+      [
+        "water",
+        45
+      ]
+    ],
+    "tfnd": "R2400201"
+  },
+  {
+    "name": "玉米",
+    "meal": "breakfast",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "169999",
+        150
+      ]
+    ]
+  },
+  {
+    "name": "红薯",
+    "meal": "breakfast",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "168483",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "肉包子",
+    "meal": "breakfast",
+    "cat": "breakfast",
+    "unit": "g",
+    "items": [
+      [
+        "168894",
+        60
+      ],
+      [
+        "167812",
+        25
+      ],
+      [
+        "169979",
+        20
+      ],
+      [
+        "171411",
+        2
+      ],
+      [
+        "water",
+        35
+      ]
+    ]
+  },
+  {
+    "name": "素包子",
+    "meal": "breakfast",
+    "cat": "breakfast",
+    "unit": "g",
+    "items": [
+      [
+        "168894",
+        60
+      ],
+      [
+        "169979",
+        50
+      ],
+      [
+        "171411",
+        2
+      ],
+      [
+        "water",
+        35
+      ]
+    ]
+  },
+  {
+    "name": "白米饭",
+    "meal": "lunch",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "168878",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "糙米饭",
+    "meal": "lunch",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "169704",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "鸡胸肉",
+    "meal": "lunch",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "171077",
+        150
+      ]
+    ]
+  },
+  {
+    "name": "鸡腿肉",
+    "meal": "lunch",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "173627",
+        120
+      ]
+    ]
+  },
+  {
+    "name": "猪瘦肉",
+    "meal": "lunch",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "168263",
+        100
+      ]
+    ]
+  },
+  {
+    "name": "牛里脊",
+    "meal": "lunch",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "171766",
+        100
+      ]
+    ]
+  },
+  {
+    "name": "三文鱼",
+    "meal": "lunch",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "175167",
+        100
+      ]
+    ],
+    "tfnd": "J0402401"
+  },
+  {
+    "name": "虾仁",
+    "meal": "lunch",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "175179",
+        100
+      ]
+    ]
+  },
+  {
+    "name": "北豆腐",
+    "meal": "lunch",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "172475",
+        150
+      ]
+    ],
+    "tfnd": "R4700901"
+  },
+  {
+    "name": "清蒸鲈鱼",
+    "meal": "dinner",
+    "cat": "meat",
+    "unit": "g",
+    "items": [
+      [
+        "175142",
+        150
+      ],
+      [
+        "174277",
+        5
+      ],
+      [
+        "171411",
+        5
+      ]
+    ]
+  },
+  {
+    "name": "西兰花",
+    "meal": "lunch",
+    "cat": "vegetable",
+    "unit": "g",
+    "items": [
+      [
+        "170379",
+        200
+      ],
+      [
+        "171411",
+        4
+      ]
+    ]
+  },
+  {
+    "name": "番茄炒蛋",
+    "meal": "lunch",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "170457",
+        180
+      ],
+      [
+        "171287",
+        100
+      ],
+      [
+        "171411",
+        8
+      ]
+    ]
+  },
+  {
+    "name": "青椒肉丝",
+    "meal": "lunch",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "170427",
+        120
+      ],
+      [
+        "168263",
+        80
+      ],
+      [
+        "171411",
+        8
+      ],
+      [
+        "174277",
+        5
+      ]
+    ]
+  },
+  {
+    "name": "麻婆豆腐",
+    "meal": "dinner",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "172475",
+        200
+      ],
+      [
+        "168263",
+        40
+      ],
+      [
+        "171411",
+        10
+      ],
+      [
+        "174277",
+        5
+      ]
+    ]
+  },
+  {
+    "name": "宫保鸡丁",
+    "meal": "dinner",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "171077",
+        120
+      ],
+      [
+        "172430",
+        15
+      ],
+      [
+        "171411",
+        8
+      ],
+      [
+        "174277",
+        5
+      ],
+      [
+        "169655",
+        3
+      ]
+    ]
+  },
+  {
+    "name": "红烧肉",
+    "meal": "dinner",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "167812",
+        120
+      ],
+      [
+        "169655",
+        5
+      ],
+      [
+        "174277",
+        8
+      ]
+    ]
+  },
+  {
+    "name": "鱼香肉丝",
+    "meal": "dinner",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "168263",
+        100
+      ],
+      [
+        "170393",
+        40
+      ],
+      [
+        "170427",
+        30
+      ],
+      [
+        "171411",
+        10
+      ],
+      [
+        "169655",
+        5
+      ],
+      [
+        "174277",
+        5
+      ]
+    ]
+  },
+  {
+    "name": "糖醋里脊",
+    "meal": "dinner",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "168263",
+        120
+      ],
+      [
+        "168894",
+        10
+      ],
+      [
+        "169655",
+        12
+      ],
+      [
+        "171411",
+        15
+      ]
+    ]
+  },
+  {
+    "name": "蛋炒饭",
+    "meal": "lunch",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "168878",
+        250
+      ],
+      [
+        "171287",
+        50
+      ],
+      [
+        "170393",
+        30
+      ],
+      [
+        "171411",
+        8
+      ]
+    ]
+  },
+  {
+    "name": "牛肉面",
+    "meal": "lunch",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "169732",
+        200
+      ],
+      [
+        "171766",
+        80
+      ],
+      [
+        "171411",
+        5
+      ],
+      [
+        "water",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "炒面",
+    "meal": "lunch",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "169732",
+        200
+      ],
+      [
+        "169979",
+        80
+      ],
+      [
+        "168263",
+        50
+      ],
+      [
+        "171411",
+        10
+      ],
+      [
+        "174277",
+        5
+      ]
+    ]
+  },
+  {
+    "name": "饺子（10 个）",
+    "meal": "lunch",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "168894",
+        80
+      ],
+      [
+        "168263",
+        50
+      ],
+      [
+        "169979",
+        60
+      ],
+      [
+        "171411",
+        5
+      ],
+      [
+        "water",
+        40
+      ]
+    ],
+    "tfnd": "R2200801"
+  },
+  {
+    "name": "馄饨",
+    "meal": "breakfast",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "168894",
+        50
+      ],
+      [
+        "168263",
+        40
+      ],
+      [
+        "171411",
+        3
+      ],
+      [
+        "water",
+        150
+      ]
+    ]
+  },
+  {
+    "name": "白粥",
+    "meal": "breakfast",
+    "cat": "staple",
+    "unit": "g",
+    "items": [
+      [
+        "168878",
+        30
+      ],
+      [
+        "water",
+        300
+      ]
+    ]
+  },
+  {
+    "name": "凉拌黄瓜",
+    "meal": "lunch",
+    "cat": "vegetable",
+    "unit": "g",
+    "items": [
+      [
+        "168409",
+        200
+      ],
+      [
+        "171411",
+        5
+      ],
+      [
+        "169655",
+        2
+      ],
+      [
+        "173468",
+        1
+      ]
+    ]
+  },
+  {
+    "name": "炒大白菜",
+    "meal": "lunch",
+    "cat": "vegetable",
+    "unit": "g",
+    "items": [
+      [
+        "169979",
+        200
+      ],
+      [
+        "171411",
+        8
+      ]
+    ]
+  },
+  {
+    "name": "蒜蓉西兰花",
+    "meal": "lunch",
+    "cat": "vegetable",
+    "unit": "g",
+    "items": [
+      [
+        "170379",
+        200
+      ],
+      [
+        "169230",
+        5
+      ],
+      [
+        "171411",
+        5
+      ]
+    ]
+  },
+  {
+    "name": "番茄牛腩",
+    "meal": "dinner",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "171766",
+        120
+      ],
+      [
+        "170457",
+        150
+      ],
+      [
+        "171411",
+        5
+      ],
+      [
+        "water",
+        100
+      ]
+    ]
+  },
+  {
+    "name": "酸辣土豆丝",
+    "meal": "lunch",
+    "cat": "home-cooking",
+    "unit": "g",
+    "items": [
+      [
+        "170440",
+        150
+      ],
+      [
+        "170427",
+        20
+      ],
+      [
+        "171411",
+        8
+      ]
+    ]
+  },
+  {
+    "name": "火锅拼盘",
+    "meal": "dinner",
+    "cat": "hotpot",
+    "unit": "g",
+    "items": [
+      [
+        "171766",
+        100
+      ],
+      [
+        "172475",
+        150
+      ],
+      [
+        "169979",
+        150
+      ],
+      [
+        "169251",
+        100
+      ],
+      [
+        "water",
+        400
+      ]
+    ]
+  },
+  {
+    "name": "汉堡",
+    "meal": "lunch",
+    "cat": "fast-food",
+    "unit": "g",
+    "items": [
+      [
+        "170693",
+        110
+      ]
+    ]
+  },
+  {
+    "name": "薯条",
+    "meal": "snack",
+    "cat": "fast-food",
+    "unit": "g",
+    "items": [
+      [
+        "170698",
+        100
+      ]
+    ]
+  },
+  {
+    "name": "炸鸡",
+    "meal": "dinner",
+    "cat": "fast-food",
+    "unit": "g",
+    "items": [
+      [
+        "173627",
+        120
+      ],
+      [
+        "168894",
+        20
+      ],
+      [
+        "171411",
+        15
+      ]
+    ]
+  },
+  {
+    "name": "苹果",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "167793",
+        180
+      ]
+    ],
+    "tfnd": "D3200404"
+  },
+  {
+    "name": "香蕉",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "173944",
+        120
+      ]
+    ],
+    "tfnd": "D0800501"
+  },
+  {
+    "name": "橙子",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "169097",
+        150
+      ]
+    ],
+    "tfnd": "D3600101"
+  },
+  {
+    "name": "葡萄",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "174683",
+        150
+      ]
+    ],
+    "tfnd": "D1700302"
+  },
+  {
+    "name": "西瓜",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "167765",
+        300
+      ]
+    ],
+    "tfnd": "D1900204"
+  },
+  {
+    "name": "草莓",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "167762",
+        150
+      ]
+    ],
+    "tfnd": "D1400101"
+  },
+  {
+    "name": "蓝莓",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "171711",
+        100
+      ]
+    ],
+    "tfnd": "D5000101"
+  },
+  {
+    "name": "梨",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "169118",
+        200
+      ]
+    ],
+    "tfnd": "D3000101"
+  },
+  {
+    "name": "猕猴桃",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "168153",
+        100
+      ]
+    ],
+    "tfnd": "D0500201"
+  },
+  {
+    "name": "桃",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "169928",
+        150
+      ]
+    ],
+    "tfnd": "D2800202"
+  },
+  {
+    "name": "芒果",
+    "meal": "snack",
+    "cat": "fruit",
+    "unit": "g",
+    "items": [
+      [
+        "169910",
+        150
+      ]
+    ],
+    "tfnd": "D2100403"
+  },
+  {
+    "name": "原味酸奶",
+    "meal": "snack",
+    "cat": "snack-dessert",
+    "unit": "g",
+    "items": [
+      [
+        "171284",
+        200
+      ]
+    ]
+  },
+  {
+    "name": "牛奶",
+    "meal": "breakfast",
+    "cat": "beverage",
+    "unit": "ml",
+    "items": [
+      [
+        "171265",
+        250
+      ]
+    ],
+    "tfnd": "L0102103"
+  },
+  {
+    "name": "薯片",
+    "meal": "snack",
+    "cat": "snack-dessert",
+    "unit": "g",
+    "items": [
+      [
+        "169677",
+        30
+      ]
+    ],
+    "tfnd": "Q4200201"
+  },
+  {
+    "name": "黑巧克力",
+    "meal": "snack",
+    "cat": "snack-dessert",
+    "unit": "g",
+    "items": [
+      [
+        "169592",
+        20
+      ]
+    ]
+  },
+  {
+    "name": "消化饼干",
+    "meal": "snack",
+    "cat": "snack-dessert",
+    "unit": "g",
+    "items": [
+      [
+        "174957",
+        30
+      ]
+    ]
+  },
+  {
+    "name": "可乐",
+    "meal": "snack",
+    "cat": "beverage",
+    "unit": "ml",
+    "items": [
+      [
+        "174852",
+        330
+      ]
+    ],
+    "tfnd": "O0600101"
+  },
+  {
+    "name": "橙汁",
+    "meal": "snack",
+    "cat": "beverage",
+    "unit": "ml",
+    "items": [
+      [
+        "169098",
+        250
+      ]
+    ],
+    "tfnd": "O0100401"
+  },
+  {
+    "name": "啤酒",
+    "meal": "snack",
+    "cat": "beverage",
+    "unit": "ml",
+    "items": [
+      [
+        "168746",
+        330
+      ]
+    ],
+    "tfnd": "R9900102"
+  }
+]

@@ -1,15 +1,16 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Sheet } from './Sheet';
+import { CATEGORY_NAMES, type Category, type Recipe } from '../db/database';
 import { useRecipeStore } from '../stores/recipeStore';
-import { CATEGORY_LABELS, type Category, type Recipe } from '../db/database';
 
 export interface OnlineResult {
   name: string;
-  brand: string;
+  brand?: string;
   calories: number;
   protein: number;
   carbs: number;
   fat: number;
-  servingSize: string;
+  servingSize?: string;
 }
 
 interface Props {
@@ -21,57 +22,93 @@ interface Props {
   onClose: () => void;
 }
 
-const CATEGORY_OPTIONS: Array<{ key: Category | 'all'; label: string }> = [
-  { key: 'all', label: '全部类别' },
-  { key: 'breakfast', label: CATEGORY_LABELS.breakfast },
-  { key: 'staple', label: CATEGORY_LABELS.staple },
-  { key: 'meat', label: CATEGORY_LABELS.meat },
-  { key: 'home-cooking', label: CATEGORY_LABELS['home-cooking'] },
-  { key: 'vegetable', label: CATEGORY_LABELS.vegetable },
-  { key: 'hotpot', label: CATEGORY_LABELS.hotpot },
-  { key: 'fast-food', label: CATEGORY_LABELS['fast-food'] },
-  { key: 'packaged', label: CATEGORY_LABELS.packaged },
-  { key: 'fruit', label: CATEGORY_LABELS.fruit },
-  { key: 'snack-dessert', label: CATEGORY_LABELS['snack-dessert'] },
-  { key: 'beverage', label: CATEGORY_LABELS.beverage },
-];
+const MEAL_LABEL: Record<Recipe['mealType'], string> = {
+  breakfast: '早餐',
+  lunch: '午餐',
+  dinner: '晚餐',
+  snack: '加餐',
+};
 
-export function FoodSelector({ mealType, recentRecipeIds, onSelect, onSelectOnline, onSelectBatch, onClose }: Props) {
+const ALL_CATEGORIES = Object.keys(CATEGORY_NAMES) as Category[];
+
+export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSelectBatch, onClose }: Props) {
   const recipes = useRecipeStore((s) => s.recipes);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<Category | 'all'>('all');
+  const [category, setCategory] = useState<Category | 'all' | 'recent'>('all');
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [onlineResults, setOnlineResults] = useState<OnlineResult[]>([]);
+  const [online, setOnline] = useState<OnlineResult[]>([]);
   const [searching, setSearching] = useState(false);
-  const [addedOnline, setAddedOnline] = useState<Set<string>>(new Set());
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const [showCustom, setShowCustom] = useState(false);
+  const [custom, setCustom] = useState({ name: '', calories: '', protein: '' });
+  const timerRef = useRef<number | undefined>(undefined);
 
-  // Filter strictly by mealType (no lunch/dinner merge)
-  const mealFiltered = useMemo(() => {
-    return recipes.filter((r) => r.mealType === mealType);
-  }, [recipes, mealType]);
-
-  // Then filter by category dropdown and search text
   const filtered = useMemo(() => {
-    let list = mealFiltered;
-    if (category !== 'all') {
+    let list = recipes.filter((r) => r.mealType === mealType || mealType === 'snack');
+    if (category === 'recent') {
+      list = recipes.filter((r) => recentRecipeIds.includes(r.id!));
+    } else if (category !== 'all') {
       list = list.filter((r) => r.category === category);
     }
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter((r) => r.name.toLowerCase().includes(q));
-    } else {
+    } else if (category !== 'recent') {
       list = [...list].sort((a, b) => {
-        const aIdx = recentRecipeIds.indexOf(a.id!);
-        const bIdx = recentRecipeIds.indexOf(b.id!);
-        if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-        if (aIdx !== -1) return -1;
-        if (bIdx !== -1) return 1;
-        return 0;
+        const ai = recentRecipeIds.indexOf(a.id!);
+        const bi = recentRecipeIds.indexOf(b.id!);
+        if (ai !== -1 && bi !== -1) return ai - bi;
+        if (ai !== -1) return -1;
+        if (bi !== -1) return 1;
+        return a.name.localeCompare(b.name, 'zh');
       });
     }
     return list.slice(0, 60);
-  }, [mealFiltered, category, search, recentRecipeIds]);
+  }, [recipes, mealType, category, search, recentRecipeIds]);
+
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) {
+      setOnline([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(async () => {
+      try {
+        const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(
+          q,
+        )}&json=1&page_size=12&search_simple=1`;
+        const res = await fetch(url);
+        const data = (await res.json()) as {
+          products?: Array<{
+            product_name?: string;
+            brands?: string;
+            nutriments?: Record<string, number>;
+            serving_size?: string;
+          }>;
+        };
+        const results: OnlineResult[] = (data.products || [])
+          .filter((p) => p.product_name && p.nutriments?.['energy-kcal_100g'])
+          .slice(0, 12)
+          .map((p) => ({
+            name: p.product_name!,
+            brand: p.brands || '',
+            calories: Math.round(p.nutriments?.['energy-kcal_100g'] || 0),
+            protein: +(p.nutriments?.proteins_100g || 0).toFixed(1),
+            carbs: +(p.nutriments?.carbohydrates_100g || 0).toFixed(1),
+            fat: +(p.nutriments?.fat_100g || 0).toFixed(1),
+            servingSize: p.serving_size || '100 g',
+          }));
+        setOnline(results);
+      } catch {
+        setOnline([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 420);
+    return () => window.clearTimeout(timerRef.current);
+  }, [search]);
 
   const toggle = (id: number) => {
     setSelected((prev) => {
@@ -82,193 +119,179 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelect, onSelectOnli
     });
   };
 
-  const handleConfirm = () => {
-    if (selected.size === 0) return;
-    const chosen = recipes.filter((r) => r.id !== undefined && selected.has(r.id));
-    if (chosen.length > 0) {
-      onSelectBatch(chosen);
-    }
-    onClose();
+  const chosen = recipes.filter((r) => r.id !== undefined && selected.has(r.id));
+  const totals = chosen.reduce(
+    (acc, r) => ({
+      kcal: acc.kcal + r.calories,
+      protein: acc.protein + r.protein,
+    }),
+    { kcal: 0, protein: 0 },
+  );
+
+  const addCustom = () => {
+    const kcal = Number(custom.calories);
+    if (!custom.name.trim() || !kcal) return;
+    onSelectOnline({
+      name: custom.name.trim(),
+      calories: Math.round(kcal),
+      protein: Number(custom.protein) || 0,
+      carbs: 0,
+      fat: 0,
+    });
+    setCustom({ name: '', calories: '', protein: '' });
+    setShowCustom(false);
   };
 
-  // Debounced online search — direct OpenFoodFacts API
-  useEffect(() => {
-    const q = search.trim();
-    if (q.length < 2) {
-      setOnlineResults([]);
-      return;
-    }
-    setSearching(true);
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(async () => {
-      try {
-        const offUrl = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&json=1&page_size=20&search_simple=1`;
-        const res = await fetch(offUrl);
-        const data = await res.json() as {
-          products?: Array<{
-            product_name?: string;
-            brands?: string;
-            nutriments?: Record<string, number>;
-            serving_size?: string;
-          }>;
-        };
-        const products = data.products || [];
-        const results: OnlineResult[] = products
-          .filter((p) => p.product_name && p.nutriments?.['energy-kcal_100g'])
-          .slice(0, 20)
-          .map((p) => ({
-            name: p.product_name!,
-            brand: p.brands || '',
-            calories: Math.round(p.nutriments?.['energy-kcal_100g'] || 0),
-            protein: +(p.nutriments?.proteins_100g || 0).toFixed(1),
-            carbs: +(p.nutriments?.carbohydrates_100g || 0).toFixed(1),
-            fat: +(p.nutriments?.fat_100g || 0).toFixed(1),
-            servingSize: p.serving_size || '100g',
-          }));
-        setOnlineResults(results);
-      } catch {
-        setOnlineResults([]);
-      }
-      setSearching(false);
-    }, 400);
-    return () => clearTimeout(timerRef.current);
-  }, [search]);
-
-  const mealLabel = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '加餐' }[mealType];
+  const footer = (
+    <>
+      <span className="total">
+        已选 {selected.size} 项
+        <b>{totals.kcal} kcal</b>
+      </span>
+      <button
+        className="btn"
+        disabled={selected.size === 0}
+        onClick={() => {
+          onSelectBatch(chosen);
+          onClose();
+        }}
+      >
+        加入{MEAL_LABEL[mealType]}
+      </button>
+    </>
+  );
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-white">
-      {/* Header */}
-      <div className="flex items-center gap-3 p-4 border-b border-gray-100">
-        <button onClick={onClose} className="text-gray-400 text-lg p-1">✕</button>
-        <div className="flex-1">
-          <input
-            autoFocus
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={`搜索${mealLabel}食物... 输入关键词支持联网搜索`}
-            className="w-full bg-gray-50 rounded-xl px-4 py-2.5 text-sm"
-          />
-        </div>
+    <Sheet title={`记一餐 · ${MEAL_LABEL[mealType]}`} onClose={onClose} footer={footer}>
+      <div className="row" style={{ gap: 8 }}>
+        <input
+          className="field"
+          style={{ fontSize: 16 }}
+          autoFocus
+          placeholder="搜索食物，或输两个字母联网查"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="搜索食物"
+        />
+        <button className="linkish" style={{ flex: 'none', whiteSpace: 'nowrap' }} onClick={() => setShowCustom((v) => !v)}>
+          自定义
+        </button>
       </div>
 
-      {/* Category dropdown */}
-      <div className="px-4 py-3 border-b border-gray-50">
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value as Category | 'all')}
-          className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 appearance-none"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E")`,
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'right 16px center',
-            paddingRight: '40px',
-          }}
-        >
-          {CATEGORY_OPTIONS.map((opt) => (
-            <option key={opt.key} value={opt.key}>{opt.label}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="flex-1 overflow-y-auto">
-        {/* Local Results */}
-        <p className="px-4 py-2 text-xs text-gray-400">
-          本地食谱 · {filtered.length} 项
-        </p>
-
-        {filtered.length === 0 && (
-          <p className="text-center text-gray-400 py-8 text-sm">没有匹配的食谱</p>
-        )}
-
-        {filtered.map((r) => {
-          const isChecked = selected.has(r.id!);
-          return (
-            <button
-              key={r.id}
-              onClick={() => toggle(r.id!)}
-              className="w-full flex items-center gap-3 px-4 py-3 border-b border-gray-50 active:bg-gray-50"
-            >
-              <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                isChecked ? 'bg-primary-400 border-primary-400' : 'border-gray-300'
-              }`}>
-                {isChecked && <span className="text-white text-xs">✓</span>}
-              </div>
-              <div className="text-left flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-700 truncate">{r.name}</p>
-                <p className="text-xs text-gray-400">
-                  {r.servingSize}{r.servingUnit} · {CATEGORY_LABELS[r.category] || r.category}
-                </p>
-              </div>
-              <div className="text-right flex-shrink-0">
-                <p className="text-sm font-semibold text-energy-500">{r.calories} kcal</p>
-                <p className="text-xs text-gray-400">P{r.protein}g · C{r.carbs}g · F{r.fat}g</p>
-              </div>
-            </button>
-          );
-        })}
-
-        {/* Online Results */}
-        {search.trim().length >= 2 && (
-          <div className="border-t border-gray-100 mt-2">
-            <div className="flex items-center gap-2 px-4 py-3 sticky top-0 bg-gray-50 z-10">
-              <span className="text-sm font-semibold text-gray-600">🌐 联网搜索结果</span>
-              {searching && <span className="text-xs text-gray-400 animate-pulse">搜索中...</span>}
-              {!searching && onlineResults.length > 0 && (
-                <span className="text-xs text-gray-400">{onlineResults.length} 条</span>
-              )}
+      {showCustom && (
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--rule)' }}>
+          <div className="row" style={{ gap: 10 }}>
+            <div style={{ flex: 1 }}>
+              <label className="field-label">名称</label>
+              <input
+                className="field"
+                value={custom.name}
+                onChange={(e) => setCustom({ ...custom, name: e.target.value })}
+                placeholder="例如：公司食堂盒饭"
+              />
             </div>
-
-            {!searching && onlineResults.length === 0 && search.trim().length >= 2 && (
-              <p className="text-center text-gray-400 py-8 text-sm">联网搜索无结果，试试其他关键词</p>
-            )}
-
-            {onlineResults.map((r, i) => {
-              const key = `online-${i}`;
-              const added = addedOnline.has(key);
-              return (
-                <button
-                  key={key}
-                  onClick={() => {
-                    if (!added) {
-                      setAddedOnline((prev) => new Set(prev).add(key));
-                      onSelectOnline(r);
-                    }
-                  }}
-                  disabled={added}
-                  className={`w-full flex items-center justify-between px-4 py-3 border-b border-gray-50 ${
-                    added ? 'bg-gray-50 opacity-50' : 'active:bg-blue-50'
-                  }`}
-                >
-                  <div className="text-left flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-700 truncate">{r.name}</p>
-                    <p className="text-xs text-gray-400">
-                      {r.brand ? `${r.brand} · ` : ''}每{r.servingSize}
-                    </p>
-                  </div>
-                  <div className="text-right ml-2">
-                    <p className="text-sm font-semibold text-blue-500">{r.calories} kcal</p>
-                    <p className="text-xs text-gray-400">P{r.protein}g · C{r.carbs}g · F{r.fat}g</p>
-                  </div>
-                  {added && <span className="text-green-400 text-sm ml-1">已添加</span>}
-                </button>
-              );
-            })}
+            <div style={{ width: 84 }}>
+              <label className="field-label">热量</label>
+              <input
+                className="field field-num"
+                type="number"
+                inputMode="numeric"
+                value={custom.calories}
+                onChange={(e) => setCustom({ ...custom, calories: e.target.value })}
+                placeholder="kcal"
+              />
+            </div>
+            <div style={{ width: 84 }}>
+              <label className="field-label">蛋白 g</label>
+              <input
+                className="field field-num"
+                type="number"
+                inputMode="decimal"
+                value={custom.protein}
+                onChange={(e) => setCustom({ ...custom, protein: e.target.value })}
+                placeholder="选填"
+              />
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* Bottom confirm bar */}
-      {selected.size > 0 && (
-        <div className="border-t border-gray-200 p-4 flex items-center justify-between bg-white safe-bottom">
-          <span className="text-sm text-gray-600">
-            已选 <span className="font-semibold text-primary-500">{selected.size}</span> 项
-          </span>
-          <button onClick={handleConfirm} className="btn-primary px-8 py-2.5 text-sm">
-            添加选中食谱
+          <button className="btn btn-sm" style={{ marginTop: 10 }} onClick={addCustom}>
+            加入这一餐
           </button>
         </div>
       )}
-    </div>
+
+      <div className="chips" style={{ marginTop: 12 }}>
+        <button className={`chip${category === 'all' ? ' on' : ''}`} onClick={() => setCategory('all')}>
+          全部
+        </button>
+        <button
+          className={`chip${category === 'recent' ? ' on' : ''}`}
+          onClick={() => setCategory('recent')}
+        >
+          常吃
+        </button>
+        {ALL_CATEGORIES.map((c) => (
+          <button
+            key={c}
+            className={`chip${category === c ? ' on' : ''}`}
+            onClick={() => setCategory(c)}
+          >
+            {CATEGORY_NAMES[c]}
+          </button>
+        ))}
+      </div>
+
+      <p className="field-label" style={{ marginTop: 14 }}>
+        本地食物库 · {filtered.length} 项
+      </p>
+      {filtered.map((r) => {
+        const on = selected.has(r.id!);
+        return (
+          <button key={r.id} className={`pick${on ? ' on' : ''}`} onClick={() => toggle(r.id!)}>
+            <span className="n">
+              {r.name}
+              <small>
+                {r.servingSize}
+                {r.servingUnit} · P {r.protein} C {r.carbs} F {r.fat}
+              </small>
+            </span>
+            <span className="k">{r.calories} kcal</span>
+            <span className="ck">✓</span>
+          </button>
+        );
+      })}
+      {filtered.length === 0 && !searching && (
+        <p className="note" style={{ padding: '10px 0' }}>
+          库里没有这一项。搜到的是联网结果吗？没有的话用「自定义」直接记。
+        </p>
+      )}
+
+      {search.trim().length >= 2 && (
+        <>
+          <p className="field-label" style={{ marginTop: 14 }}>
+            联网结果 · OpenFoodFacts {searching ? '· 查询中' : ''}
+          </p>
+          {online.map((r, i) => (
+            <div className="pick" key={`${r.name}-${i}`} style={{ cursor: 'default' }}>
+              <span className="n">
+                {r.name}
+                <small>
+                  {[r.brand, r.servingSize].filter(Boolean).join(' · ')}
+                </small>
+              </span>
+              <span className="k">{r.calories} kcal</span>
+              <button className="btn btn-outline btn-sm" onClick={() => onSelectOnline(r)}>
+                加入
+              </button>
+            </div>
+          ))}
+          {!searching && online.length === 0 && (
+            <p className="note" style={{ padding: '8px 0' }}>
+              没查到可用结果（联网搜索需要外网；也可以直接自定义）。
+            </p>
+          )}
+        </>
+      )}
+
+    </Sheet>
   );
 }

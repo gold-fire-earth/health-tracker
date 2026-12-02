@@ -27,6 +27,21 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   beverage: '🥤 饮品',
 };
 
+/** 不带 emoji 的分类名：页面上用这一套，保持版面的安静。 */
+export const CATEGORY_NAMES: Record<Category, string> = {
+  breakfast: '早餐',
+  staple: '主食',
+  meat: '肉类蛋白',
+  'home-cooking': '家常菜',
+  vegetable: '蔬菜',
+  hotpot: '火锅',
+  'fast-food': '快餐',
+  packaged: '包装速食',
+  fruit: '水果',
+  'snack-dessert': '零食甜品',
+  beverage: '饮品',
+};
+
 export interface Recipe {
   id?: number;
   name: string;
@@ -39,6 +54,23 @@ export interface Recipe {
   servingSize: number;
   servingUnit: string;
   isPreset: boolean;
+  /** 每 100 g 营养值：内置食谱随数据版本生成，自建条目可空。 */
+  per100?: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+    fiber: number;
+    sodium: number;
+  };
+  source?: {
+    name: string;
+    version: string;
+    ids: Array<number | string>;
+    url: string;
+  };
+  ingredients?: Array<{ name: string; grams: number }>;
+  dataVersion?: number;
 }
 
 export interface FoodLog {
@@ -65,8 +97,16 @@ export interface ActivityLog {
   createdAt: number;
 }
 
+export interface WeightLog {
+  id?: number;
+  date: string;
+  weight: number;
+  createdAt: number;
+}
+
 export interface UserProfile {
   id?: number;
+  displayName?: string;
   height: number;
   weight: number;
   age: number;
@@ -88,6 +128,7 @@ class HealthDB extends Dexie {
   recipes!: Table<Recipe, number>;
   foodLogs!: Table<FoodLog, number>;
   activityLogs!: Table<ActivityLog, number>;
+  weightLogs!: Table<WeightLog, number>;
   userProfile!: Table<UserProfile, number>;
   dailyTargets!: Table<DailyTarget, number>;
 
@@ -104,6 +145,14 @@ class HealthDB extends Dexie {
       recipes: '++id, mealType, category, name, isPreset',
       foodLogs: '++id, date, mealType, [date+mealType]',
       activityLogs: '++id, date',
+      userProfile: '++id',
+      dailyTargets: '++id, date',
+    });
+    this.version(3).stores({
+      recipes: '++id, mealType, category, name, isPreset',
+      foodLogs: '++id, date, mealType, [date+mealType]',
+      activityLogs: '++id, date',
+      weightLogs: '++id, date',
       userProfile: '++id',
       dailyTargets: '++id, date',
     });

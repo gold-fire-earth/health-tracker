@@ -1,0 +1,357 @@
+{
+  "167762": {
+    "zh": "草莓",
+    "en": "Strawberries, raw",
+    "cat": "fruit"
+  },
+  "167765": {
+    "zh": "西瓜",
+    "en": "Watermelon, raw",
+    "cat": "fruit"
+  },
+  "167793": {
+    "zh": "苹果",
+    "en": "Apples, raw, fuji, with skin",
+    "cat": "fruit"
+  },
+  "167812": {
+    "zh": "猪五花肉",
+    "en": "Pork, fresh, belly, raw",
+    "cat": "meat"
+  },
+  "168153": {
+    "zh": "猕猴桃",
+    "en": "Kiwifruit, green, raw",
+    "cat": "fruit"
+  },
+  "168263": {
+    "zh": "猪瘦肉",
+    "en": "Pork, fresh, loin, center loin (chops), boneless, separable lean only, raw",
+    "cat": "meat"
+  },
+  "168409": {
+    "zh": "黄瓜",
+    "en": "Cucumber, with peel, raw",
+    "cat": "vegetable"
+  },
+  "168462": {
+    "zh": "菠菜",
+    "en": "Spinach, raw",
+    "cat": "vegetable"
+  },
+  "168483": {
+    "zh": "红薯（烤）",
+    "en": "Sweet potato, cooked, baked in skin, flesh, without salt",
+    "cat": "staple"
+  },
+  "168556": {
+    "zh": "番茄酱",
+    "en": "Catsup",
+    "cat": "packaged"
+  },
+  "168746": {
+    "zh": "啤酒",
+    "en": "Alcoholic beverage, beer, regular, all",
+    "cat": "beverage"
+  },
+  "168878": {
+    "zh": "白米饭",
+    "en": "Rice, white, long-grain, regular, enriched, cooked",
+    "cat": "staple"
+  },
+  "168894": {
+    "zh": "面粉（中筋）",
+    "en": "Wheat flour, white, all-purpose, enriched, bleached",
+    "cat": "staple"
+  },
+  "168914": {
+    "zh": "米粉（煮）",
+    "en": "Rice noodles, cooked",
+    "cat": "staple"
+  },
+  "169097": {
+    "zh": "橙子",
+    "en": "Oranges, raw, all commercial varieties",
+    "cat": "fruit"
+  },
+  "169098": {
+    "zh": "橙汁",
+    "en": "Orange juice, raw",
+    "cat": "beverage"
+  },
+  "169118": {
+    "zh": "梨",
+    "en": "Pears, raw",
+    "cat": "fruit"
+  },
+  "169228": {
+    "zh": "茄子",
+    "en": "Eggplant, raw",
+    "cat": "vegetable"
+  },
+  "169230": {
+    "zh": "大蒜",
+    "en": "Garlic, raw",
+    "cat": "vegetable"
+  },
+  "169248": {
+    "zh": "生菜",
+    "en": "Lettuce, iceberg (includes crisphead types), raw",
+    "cat": "vegetable"
+  },
+  "169251": {
+    "zh": "白蘑菇",
+    "en": "Mushrooms, white, raw",
+    "cat": "vegetable"
+  },
+  "169291": {
+    "zh": "西葫芦",
+    "en": "Squash, summer, zucchini, includes skin, raw",
+    "cat": "vegetable"
+  },
+  "169592": {
+    "zh": "黑巧克力",
+    "en": "Candies, SPECIAL DARK Chocolate Bar",
+    "cat": "snack-dessert"
+  },
+  "169640": {
+    "zh": "蜂蜜",
+    "en": "Honey",
+    "cat": "packaged"
+  },
+  "169655": {
+    "zh": "白砂糖",
+    "en": "Sugars, granulated",
+    "cat": "packaged"
+  },
+  "169677": {
+    "zh": "薯片",
+    "en": "Snacks, potato chips, plain, salted",
+    "cat": "snack-dessert"
+  },
+  "169704": {
+    "zh": "糙米饭",
+    "en": "Rice, brown, long-grain, cooked",
+    "cat": "staple"
+  },
+  "169732": {
+    "zh": "面条（煮）",
+    "en": "Noodles, egg, enriched, cooked",
+    "cat": "staple"
+  },
+  "169910": {
+    "zh": "芒果",
+    "en": "Mangos, raw",
+    "cat": "fruit"
+  },
+  "169928": {
+    "zh": "桃",
+    "en": "Peaches, yellow, raw",
+    "cat": "fruit"
+  },
+  "169961": {
+    "zh": "豆角",
+    "en": "Beans, snap, green, raw",
+    "cat": "vegetable"
+  },
+  "169979": {
+    "zh": "大白菜",
+    "en": "Cabbage, chinese (pe-tsai), raw",
+    "cat": "vegetable"
+  },
+  "169986": {
+    "zh": "花菜",
+    "en": "Cauliflower, raw",
+    "cat": "vegetable"
+  },
+  "169999": {
+    "zh": "玉米（煮）",
+    "en": "Corn, sweet, yellow, cooked, boiled, drained, without salt",
+    "cat": "staple"
+  },
+  "170000": {
+    "zh": "洋葱",
+    "en": "Onions, raw",
+    "cat": "vegetable"
+  },
+  "170187": {
+    "zh": "核桃",
+    "en": "Nuts, walnuts, english",
+    "cat": "snack-dessert"
+  },
+  "170379": {
+    "zh": "西兰花",
+    "en": "Broccoli, raw",
+    "cat": "vegetable"
+  },
+  "170393": {
+    "zh": "胡萝卜",
+    "en": "Carrots, raw",
+    "cat": "vegetable"
+  },
+  "170427": {
+    "zh": "青椒",
+    "en": "Peppers, sweet, green, raw",
+    "cat": "vegetable"
+  },
+  "170440": {
+    "zh": "土豆（煮）",
+    "en": "Potatoes, boiled, cooked without skin, flesh, without salt",
+    "cat": "staple"
+  },
+  "170457": {
+    "zh": "番茄",
+    "en": "Tomatoes, red, ripe, raw, year round average",
+    "cat": "vegetable"
+  },
+  "170567": {
+    "zh": "杏仁",
+    "en": "Nuts, almonds",
+    "cat": "snack-dessert"
+  },
+  "170693": {
+    "zh": "汉堡",
+    "en": "Fast foods, hamburger; single, regular patty; plain",
+    "cat": "fast-food"
+  },
+  "170698": {
+    "zh": "薯条",
+    "en": "Fast foods, potato, french fried in vegetable oil",
+    "cat": "fast-food"
+  },
+  "171077": {
+    "zh": "鸡胸肉",
+    "en": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+    "cat": "meat"
+  },
+  "171265": {
+    "zh": "牛奶",
+    "en": "Milk, whole, 3.25% milkfat, with added vitamin D",
+    "cat": "beverage"
+  },
+  "171284": {
+    "zh": "原味酸奶",
+    "en": "Yogurt, plain, whole milk",
+    "cat": "snack-dessert"
+  },
+  "171287": {
+    "zh": "鸡蛋",
+    "en": "Egg, whole, raw, fresh",
+    "cat": "meat"
+  },
+  "171411": {
+    "zh": "大豆油",
+    "en": "Oil, soybean, salad or cooking",
+    "cat": "packaged"
+  },
+  "171413": {
+    "zh": "橄榄油",
+    "en": "Oil, olive, salad or cooking",
+    "cat": "packaged"
+  },
+  "171711": {
+    "zh": "蓝莓",
+    "en": "Blueberries, raw",
+    "cat": "fruit"
+  },
+  "171766": {
+    "zh": "牛里脊",
+    "en": "Beef, loin, top loin steak, boneless, lip off, separable lean only, trimmed to 0\" fat, select, raw",
+    "cat": "meat"
+  },
+  "172430": {
+    "zh": "花生",
+    "en": "Peanuts, all types, raw",
+    "cat": "snack-dessert"
+  },
+  "172446": {
+    "zh": "豆浆",
+    "en": "Soymilk, original and vanilla, unfortified",
+    "cat": "beverage"
+  },
+  "172475": {
+    "zh": "北豆腐",
+    "en": "Tofu, raw, firm, prepared with calcium sulfate",
+    "cat": "meat"
+  },
+  "172486": {
+    "zh": "羊腿肉",
+    "en": "Lamb, leg, shank half, separable lean only, trimmed to 1/4\" fat, choice, raw",
+    "cat": "meat"
+  },
+  "172688": {
+    "zh": "全麦面包",
+    "en": "Bread, whole-wheat, commercially prepared",
+    "cat": "staple"
+  },
+  "173410": {
+    "zh": "黄油",
+    "en": "Butter, salted",
+    "cat": "packaged"
+  },
+  "173414": {
+    "zh": "切达奶酪",
+    "en": "Cheese, cheddar",
+    "cat": "meat"
+  },
+  "173468": {
+    "zh": "盐",
+    "en": "Salt, table",
+    "cat": "packaged"
+  },
+  "173627": {
+    "zh": "鸡腿肉",
+    "en": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw",
+    "cat": "meat"
+  },
+  "173904": {
+    "zh": "燕麦片",
+    "en": "Cereals, oats, regular and quick, not fortified, dry",
+    "cat": "staple"
+  },
+  "173944": {
+    "zh": "香蕉",
+    "en": "Bananas, raw",
+    "cat": "fruit"
+  },
+  "174277": {
+    "zh": "酱油",
+    "en": "Soy sauce made from soy and wheat (shoyu)",
+    "cat": "packaged"
+  },
+  "174683": {
+    "zh": "葡萄",
+    "en": "Grapes, red or green (European type), raw",
+    "cat": "fruit"
+  },
+  "174852": {
+    "zh": "可乐",
+    "en": "Beverages, carbonated, cola, regular",
+    "cat": "beverage"
+  },
+  "174924": {
+    "zh": "白吐司",
+    "en": "Bread, white, commercially prepared",
+    "cat": "staple"
+  },
+  "174957": {
+    "zh": "消化饼干",
+    "en": "Cookies, graham crackers, plain or honey (includes cinnamon)",
+    "cat": "snack-dessert"
+  },
+  "175142": {
+    "zh": "鲈鱼",
+    "en": "Fish, sea bass, mixed species, raw",
+    "cat": "meat"
+  },
+  "175167": {
+    "zh": "三文鱼",
+    "en": "Fish, salmon, Atlantic, farmed, raw",
+    "cat": "meat"
+  },
+  "175179": {
+    "zh": "虾仁",
+    "en": "Crustaceans, shrimp, raw",
+    "cat": "meat"
+  }
+}

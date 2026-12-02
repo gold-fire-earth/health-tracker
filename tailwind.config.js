@@ -4,20 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          50: '#F0FDF4',
-          100: '#DCFCE7',
-          200: '#BBF7D0',
-          300: '#86EFAC',
-          400: '#4ADE80',
-          500: '#22C55E',
-          600: '#16A34A',
-          700: '#15803D',
+        paper: {
+          DEFAULT: '#f4f2ea',
+          card: '#fcfbf7',
+          deep: '#ebe8dc',
         },
-        energy: {
-          400: '#FB923C',
-          500: '#F97316',
+        ink: {
+          DEFAULT: '#1b1b18',
+          soft: '#5d6156',
+          faint: '#8b8e80',
         },
+        rule: {
+          DEFAULT: '#d9d5c7',
+          soft: '#e8e4d7',
+        },
+        seal: {
+          DEFAULT: '#a6382c',
+        },
+      },
+      fontFamily: {
+        serif: ['"Songti SC"', '"Noto Serif CJK SC"', '"Source Han Serif SC"', 'Georgia', 'serif'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+        mono: ['"SF Mono"', 'ui-monospace', 'Menlo', 'monospace'],
       },
     },
   },

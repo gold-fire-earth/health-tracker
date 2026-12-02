@@ -1,190 +1,2509 @@
 import type { Recipe } from '../db/database';
 
-// Nutritional values per serving as defined by servingSize/servingUnit
+/**
+ * 内置食谱（数据版本 3，2026-12-02）：
+ * - 单一食材/可直接测量的食物：食品營養成分資料庫 TFND（台灣食藥署）
+ * - 混合菜品：食材克数 × USDA FoodData Central SR Legacy
+ * 生成脚本 scripts/food-data/build.py；说明见 doc/food-data.md。
+ */
+export const PRESET_DATA_VERSION = 3;
+
 const presetRecipes: Omit<Recipe, 'id'>[] = [
-  // ====================================================================
-  // BREAKFAST — 早点 (19 items)
-  // ====================================================================
-  { name: '水煮蛋', mealType: 'breakfast', category: 'breakfast', calories: 78, protein: 6.5, carbs: 0.5, fat: 5.5, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '茶叶蛋', mealType: 'breakfast', category: 'breakfast', calories: 73, protein: 6.2, carbs: 0.3, fat: 5, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '煎蛋', mealType: 'breakfast', category: 'breakfast', calories: 120, protein: 8, carbs: 0.5, fat: 9, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '全麦面包', mealType: 'breakfast', category: 'breakfast', calories: 148, protein: 6, carbs: 28, fat: 1.5, servingSize: 2, servingUnit: '片', isPreset: true },
-  { name: '白吐司', mealType: 'breakfast', category: 'breakfast', calories: 160, protein: 5, carbs: 30, fat: 2, servingSize: 2, servingUnit: '片', isPreset: true },
-  { name: '纯牛奶', mealType: 'breakfast', category: 'beverage', calories: 163, protein: 8, carbs: 12, fat: 8.5, servingSize: 250, servingUnit: 'ml', isPreset: true },
-  { name: '脱脂牛奶', mealType: 'breakfast', category: 'beverage', calories: 88, protein: 8.5, carbs: 12, fat: 0.5, servingSize: 250, servingUnit: 'ml', isPreset: true },
-  { name: '豆浆', mealType: 'breakfast', category: 'beverage', calories: 80, protein: 7, carbs: 4, fat: 3.5, servingSize: 250, servingUnit: 'ml', isPreset: true },
-  { name: '燕麦粥', mealType: 'breakfast', category: 'breakfast', calories: 175, protein: 6, carbs: 30, fat: 3, servingSize: 250, servingUnit: 'g', isPreset: true },
-  { name: '小米粥', mealType: 'breakfast', category: 'breakfast', calories: 115, protein: 2.5, carbs: 22, fat: 1.5, servingSize: 250, servingUnit: 'g', isPreset: true },
-  { name: '南瓜粥', mealType: 'breakfast', category: 'breakfast', calories: 90, protein: 2, carbs: 18, fat: 1, servingSize: 250, servingUnit: 'g', isPreset: true },
-  { name: '肉包子', mealType: 'breakfast', category: 'breakfast', calories: 227, protein: 8, carbs: 30, fat: 9, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '素包子', mealType: 'breakfast', category: 'breakfast', calories: 150, protein: 5, carbs: 26, fat: 3, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '馒头', mealType: 'breakfast', category: 'staple', calories: 223, protein: 7, carbs: 44, fat: 1, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '花卷', mealType: 'breakfast', category: 'staple', calories: 200, protein: 6, carbs: 38, fat: 3, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '油条', mealType: 'breakfast', category: 'breakfast', calories: 232, protein: 5, carbs: 24, fat: 13, servingSize: 1, servingUnit: '根', isPreset: true },
-  { name: '煎饼果子', mealType: 'breakfast', category: 'breakfast', calories: 350, protein: 10, carbs: 45, fat: 15, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '玉米', mealType: 'breakfast', category: 'staple', calories: 172, protein: 6, carbs: 30, fat: 3, servingSize: 1, servingUnit: '根', isPreset: true },
-  { name: '红薯', mealType: 'breakfast', category: 'staple', calories: 172, protein: 2.6, carbs: 40, fat: 0.4, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '豆腐脑', mealType: 'breakfast', category: 'breakfast', calories: 60, protein: 5, carbs: 3, fat: 2.5, servingSize: 250, servingUnit: 'g', isPreset: true },
-
-  // ====================================================================
-  // STAPLES — 主食 (10 items)
-  // ====================================================================
-  { name: '白米饭', mealType: 'lunch', category: 'staple', calories: 174, protein: 3.6, carbs: 38, fat: 0.4, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '糙米饭', mealType: 'lunch', category: 'staple', calories: 185, protein: 4, carbs: 38, fat: 1.5, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '面条/汤面', mealType: 'lunch', category: 'staple', calories: 275, protein: 9, carbs: 50, fat: 4, servingSize: 250, servingUnit: 'g', isPreset: true },
-  { name: '炒面', mealType: 'lunch', category: 'staple', calories: 400, protein: 12, carbs: 55, fat: 16, servingSize: 300, servingUnit: 'g', isPreset: true },
-  { name: '炒河粉', mealType: 'lunch', category: 'staple', calories: 420, protein: 10, carbs: 58, fat: 17, servingSize: 300, servingUnit: 'g', isPreset: true },
-  { name: '炸酱面', mealType: 'lunch', category: 'staple', calories: 500, protein: 16, carbs: 60, fat: 20, servingSize: 350, servingUnit: 'g', isPreset: true },
-  { name: '白粥', mealType: 'lunch', category: 'staple', calories: 90, protein: 2, carbs: 18, fat: 0.5, servingSize: 300, servingUnit: 'g', isPreset: true },
-  { name: '杂粮饭', mealType: 'lunch', category: 'staple', calories: 190, protein: 5, carbs: 36, fat: 2, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '饺子', mealType: 'lunch', category: 'staple', calories: 350, protein: 15, carbs: 40, fat: 15, servingSize: 12, servingUnit: '个', isPreset: true },
-  { name: '馄饨', mealType: 'lunch', category: 'staple', calories: 280, protein: 12, carbs: 32, fat: 12, servingSize: 10, servingUnit: '个', isPreset: true },
-
-  // ====================================================================
-  // PROTEINS — 肉类蛋白 (14 items)
-  // ====================================================================
-  { name: '鸡胸肉', mealType: 'lunch', category: 'meat', calories: 133, protein: 31, carbs: 0, fat: 1.5, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '鸡腿肉', mealType: 'lunch', category: 'meat', calories: 181, protein: 20, carbs: 0, fat: 11, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '鸡蛋炒', mealType: 'lunch', category: 'home-cooking', calories: 199, protein: 13, carbs: 1.5, fat: 15, servingSize: 2, servingUnit: '个', isPreset: true },
-  { name: '猪瘦肉', mealType: 'lunch', category: 'meat', calories: 143, protein: 20, carbs: 1.5, fat: 6, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '猪排骨', mealType: 'lunch', category: 'meat', calories: 264, protein: 16, carbs: 0, fat: 22, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '猪五花肉', mealType: 'lunch', category: 'meat', calories: 395, protein: 9, carbs: 0, fat: 37, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '牛肉', mealType: 'lunch', category: 'meat', calories: 125, protein: 22, carbs: 0, fat: 4, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '牛腩', mealType: 'lunch', category: 'meat', calories: 205, protein: 17, carbs: 2, fat: 15, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '羊肉', mealType: 'lunch', category: 'meat', calories: 203, protein: 19, carbs: 0, fat: 14, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '鸭肉', mealType: 'lunch', category: 'meat', calories: 240, protein: 15, carbs: 0.1, fat: 20, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '三文鱼', mealType: 'lunch', category: 'meat', calories: 208, protein: 20, carbs: 0, fat: 13, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '虾仁', mealType: 'lunch', category: 'meat', calories: 99, protein: 21, carbs: 0.2, fat: 0.8, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '带鱼', mealType: 'lunch', category: 'meat', calories: 127, protein: 18, carbs: 0, fat: 5.5, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '豆腐', mealType: 'lunch', category: 'meat', calories: 114, protein: 12, carbs: 3, fat: 6, servingSize: 150, servingUnit: 'g', isPreset: true },
-
-  // ====================================================================
-  // CHINESE DISHES — 家常菜 (26 items)
-  // ====================================================================
-  { name: '番茄炒蛋', mealType: 'lunch', category: 'home-cooking', calories: 178, protein: 8, carbs: 8, fat: 12, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '青椒肉丝', mealType: 'lunch', category: 'home-cooking', calories: 198, protein: 16, carbs: 10, fat: 10, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '麻婆豆腐', mealType: 'dinner', category: 'home-cooking', calories: 186, protein: 12, carbs: 8, fat: 12, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '宫保鸡丁', mealType: 'dinner', category: 'home-cooking', calories: 240, protein: 20, carbs: 12, fat: 14, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '鱼香肉丝', mealType: 'dinner', category: 'home-cooking', calories: 210, protein: 14, carbs: 14, fat: 11, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '糖醋里脊', mealType: 'dinner', category: 'home-cooking', calories: 310, protein: 18, carbs: 22, fat: 16, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '红烧肉', mealType: 'dinner', category: 'home-cooking', calories: 305, protein: 10, carbs: 5, fat: 28, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '回锅肉', mealType: 'dinner', category: 'home-cooking', calories: 310, protein: 15, carbs: 8, fat: 26, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '黄焖鸡', mealType: 'dinner', category: 'home-cooking', calories: 280, protein: 22, carbs: 8, fat: 18, servingSize: 250, servingUnit: 'g', isPreset: true },
-  { name: '酸菜鱼', mealType: 'dinner', category: 'home-cooking', calories: 220, protein: 24, carbs: 4, fat: 12, servingSize: 300, servingUnit: 'g', isPreset: true },
-  { name: '清蒸鱼', mealType: 'dinner', category: 'home-cooking', calories: 160, protein: 28, carbs: 2, fat: 5, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '红烧鱼', mealType: 'dinner', category: 'home-cooking', calories: 210, protein: 22, carbs: 5, fat: 12, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '麻辣烫', mealType: 'lunch', category: 'home-cooking', calories: 350, protein: 18, carbs: 25, fat: 20, servingSize: 500, servingUnit: 'g', isPreset: true },
-  { name: '蛋炒饭', mealType: 'lunch', category: 'staple', calories: 450, protein: 13, carbs: 55, fat: 16, servingSize: 300, servingUnit: 'g', isPreset: true },
-  { name: '盖浇饭', mealType: 'lunch', category: 'staple', calories: 550, protein: 18, carbs: 65, fat: 22, servingSize: 400, servingUnit: 'g', isPreset: true },
-  { name: '干煸豆角', mealType: 'lunch', category: 'home-cooking', calories: 160, protein: 4, carbs: 14, fat: 10, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '酸辣土豆丝', mealType: 'lunch', category: 'home-cooking', calories: 130, protein: 2.5, carbs: 20, fat: 5, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '地三鲜', mealType: 'lunch', category: 'home-cooking', calories: 200, protein: 3, carbs: 18, fat: 14, servingSize: 250, servingUnit: 'g', isPreset: true },
-  { name: '木须肉', mealType: 'lunch', category: 'home-cooking', calories: 190, protein: 14, carbs: 8, fat: 12, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '孜然羊肉', mealType: 'lunch', category: 'home-cooking', calories: 260, protein: 18, carbs: 4, fat: 20, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '葱爆牛肉', mealType: 'lunch', category: 'home-cooking', calories: 230, protein: 20, carbs: 6, fat: 15, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '红烧排骨', mealType: 'lunch', category: 'home-cooking', calories: 320, protein: 16, carbs: 6, fat: 26, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '可乐鸡翅', mealType: 'lunch', category: 'home-cooking', calories: 280, protein: 18, carbs: 10, fat: 18, servingSize: 5, servingUnit: '个', isPreset: true },
-  { name: '蒜蓉西兰花', mealType: 'lunch', category: 'vegetable', calories: 80, protein: 4, carbs: 8, fat: 4, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '蚝油生菜', mealType: 'lunch', category: 'vegetable', calories: 55, protein: 2.5, carbs: 5, fat: 3, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '凉拌黄瓜', mealType: 'lunch', category: 'vegetable', calories: 30, protein: 1, carbs: 5, fat: 1, servingSize: 150, servingUnit: 'g', isPreset: true },
-
-  // ====================================================================
-  // VEGETABLES — 蔬菜 (10 items)
-  // ====================================================================
-  { name: '西兰花', mealType: 'lunch', category: 'vegetable', calories: 34, protein: 2.8, carbs: 6.6, fat: 0.4, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '炒青菜', mealType: 'lunch', category: 'vegetable', calories: 60, protein: 3, carbs: 8, fat: 3, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '菠菜', mealType: 'lunch', category: 'vegetable', calories: 28, protein: 2.9, carbs: 3.6, fat: 0.3, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '大白菜', mealType: 'lunch', category: 'vegetable', calories: 15, protein: 1.5, carbs: 2.4, fat: 0.1, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '西红柿', mealType: 'lunch', category: 'vegetable', calories: 20, protein: 0.9, carbs: 4, fat: 0.2, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '胡萝卜', mealType: 'lunch', category: 'vegetable', calories: 41, protein: 0.9, carbs: 9.6, fat: 0.2, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '金针菇', mealType: 'lunch', category: 'vegetable', calories: 32, protein: 2.4, carbs: 6, fat: 0.4, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '豆芽', mealType: 'lunch', category: 'vegetable', calories: 25, protein: 2.5, carbs: 3.5, fat: 0.2, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '茄子', mealType: 'lunch', category: 'vegetable', calories: 23, protein: 1, carbs: 4.6, fat: 0.2, servingSize: 150, servingUnit: 'g', isPreset: true },
-  { name: '芹菜', mealType: 'lunch', category: 'vegetable', calories: 16, protein: 0.8, carbs: 3.3, fat: 0.1, servingSize: 100, servingUnit: 'g', isPreset: true },
-
-  // ====================================================================
-  // HOT POT — 火锅/麻辣烫单品 (8 items)
-  // ====================================================================
-  { name: '火锅肥牛', mealType: 'lunch', category: 'hotpot', calories: 250, protein: 16, carbs: 0, fat: 21, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '火锅羊肉卷', mealType: 'lunch', category: 'hotpot', calories: 230, protein: 18, carbs: 0, fat: 18, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '毛肚', mealType: 'lunch', category: 'hotpot', calories: 85, protein: 15, carbs: 0.5, fat: 2.5, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '虾滑', mealType: 'lunch', category: 'hotpot', calories: 110, protein: 18, carbs: 5, fat: 2, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '鱼丸', mealType: 'lunch', category: 'hotpot', calories: 120, protein: 8, carbs: 12, fat: 5, servingSize: 5, servingUnit: '个', isPreset: true },
-  { name: '蟹棒', mealType: 'lunch', category: 'hotpot', calories: 90, protein: 7, carbs: 10, fat: 2, servingSize: 4, servingUnit: '根', isPreset: true },
-  { name: '鹌鹑蛋', mealType: 'lunch', category: 'hotpot', calories: 80, protein: 6.5, carbs: 0.5, fat: 5.5, servingSize: 5, servingUnit: '个', isPreset: true },
-  { name: '火锅蘸料(麻酱)', mealType: 'lunch', category: 'hotpot', calories: 180, protein: 4, carbs: 6, fat: 16, servingSize: 50, servingUnit: 'g', isPreset: true },
-
-  // ====================================================================
-  // FAST FOOD — 快餐 (8 items)
-  // ====================================================================
-  { name: '汉堡', mealType: 'lunch', category: 'fast-food', calories: 450, protein: 20, carbs: 35, fat: 25, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '薯条(中)', mealType: 'lunch', category: 'fast-food', calories: 320, protein: 4, carbs: 42, fat: 16, servingSize: 1, servingUnit: '份', isPreset: true },
-  { name: '炸鸡腿', mealType: 'lunch', category: 'fast-food', calories: 280, protein: 18, carbs: 8, fat: 20, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '炸鸡排', mealType: 'lunch', category: 'fast-food', calories: 350, protein: 22, carbs: 12, fat: 24, servingSize: 1, servingUnit: '块', isPreset: true },
-  { name: '披萨(6寸)', mealType: 'lunch', category: 'fast-food', calories: 600, protein: 25, carbs: 65, fat: 25, servingSize: 0.5, servingUnit: '个', isPreset: true },
-  { name: '黄焖鸡米饭', mealType: 'lunch', category: 'fast-food', calories: 530, protein: 24, carbs: 45, fat: 24, servingSize: 1, servingUnit: '份', isPreset: true },
-  { name: '沙县蒸饺', mealType: 'lunch', category: 'fast-food', calories: 280, protein: 12, carbs: 30, fat: 13, servingSize: 1, servingUnit: '笼', isPreset: true },
-  { name: '兰州拉面', mealType: 'lunch', category: 'fast-food', calories: 480, protein: 18, carbs: 58, fat: 18, servingSize: 1, servingUnit: '碗', isPreset: true },
-
-  // ====================================================================
-  // PACKAGED / INSTANT FOODS — 包装食品 (8 items)
-  // ====================================================================
-  { name: '方便面', mealType: 'lunch', category: 'packaged', calories: 450, protein: 9, carbs: 58, fat: 20, servingSize: 1, servingUnit: '包', isPreset: true },
-  { name: '速冻水饺', mealType: 'lunch', category: 'packaged', calories: 320, protein: 14, carbs: 36, fat: 14, servingSize: 15, servingUnit: '个', isPreset: true },
-  { name: '火腿肠', mealType: 'lunch', category: 'packaged', calories: 130, protein: 6, carbs: 8, fat: 8, servingSize: 1, servingUnit: '根', isPreset: true },
-  { name: '午餐肉', mealType: 'lunch', category: 'packaged', calories: 230, protein: 11, carbs: 4, fat: 20, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '榨菜', mealType: 'lunch', category: 'packaged', calories: 25, protein: 1, carbs: 4, fat: 0.5, servingSize: 50, servingUnit: 'g', isPreset: true },
-  { name: '老干妈', mealType: 'lunch', category: 'packaged', calories: 60, protein: 1, carbs: 2, fat: 6, servingSize: 15, servingUnit: 'g', isPreset: true },
-  { name: '八宝粥(罐装)', mealType: 'lunch', category: 'packaged', calories: 200, protein: 3, carbs: 42, fat: 2, servingSize: 1, servingUnit: '罐', isPreset: true },
-  { name: '自热米饭', mealType: 'lunch', category: 'packaged', calories: 500, protein: 16, carbs: 55, fat: 22, servingSize: 1, servingUnit: '盒', isPreset: true },
-
-  // ====================================================================
-  // FRUITS — 水果 (14 items)
-  // ====================================================================
-  { name: '苹果', mealType: 'snack', category: 'fruit', calories: 104, protein: 0.5, carbs: 28, fat: 0.3, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '香蕉', mealType: 'snack', category: 'fruit', calories: 112, protein: 1.4, carbs: 27, fat: 0.3, servingSize: 1, servingUnit: '根', isPreset: true },
-  { name: '橙子', mealType: 'snack', category: 'fruit', calories: 94, protein: 1.6, carbs: 22, fat: 0.4, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '葡萄', mealType: 'snack', category: 'fruit', calories: 138, protein: 1.2, carbs: 34, fat: 0.3, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '西瓜', mealType: 'snack', category: 'fruit', calories: 90, protein: 2, carbs: 20, fat: 0, servingSize: 300, servingUnit: 'g', isPreset: true },
-  { name: '草莓', mealType: 'snack', category: 'fruit', calories: 64, protein: 1.2, carbs: 14, fat: 0.5, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '蓝莓', mealType: 'snack', category: 'fruit', calories: 57, protein: 0.7, carbs: 14, fat: 0.3, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '芒果', mealType: 'snack', category: 'fruit', calories: 130, protein: 1, carbs: 30, fat: 0.8, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '梨', mealType: 'snack', category: 'fruit', calories: 100, protein: 0.7, carbs: 26, fat: 0.3, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '桃子', mealType: 'snack', category: 'fruit', calories: 80, protein: 1.5, carbs: 19, fat: 0.3, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '猕猴桃', mealType: 'snack', category: 'fruit', calories: 61, protein: 1.2, carbs: 14.5, fat: 0.5, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '柚子', mealType: 'snack', category: 'fruit', calories: 85, protein: 1.5, carbs: 19, fat: 0.4, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '樱桃', mealType: 'snack', category: 'fruit', calories: 63, protein: 1, carbs: 16, fat: 0.2, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '菠萝', mealType: 'snack', category: 'fruit', calories: 100, protein: 1, carbs: 25, fat: 0.2, servingSize: 200, servingUnit: 'g', isPreset: true },
-
-  // ====================================================================
-  // SNACKS / DESSERTS — 零食甜品 (12 items)
-  // ====================================================================
-  { name: '混合坚果', mealType: 'snack', category: 'snack-dessert', calories: 180, protein: 5, carbs: 5, fat: 16, servingSize: 30, servingUnit: 'g', isPreset: true },
-  { name: '核桃', mealType: 'snack', category: 'snack-dessert', calories: 160, protein: 4, carbs: 2, fat: 16, servingSize: 25, servingUnit: 'g', isPreset: true },
-  { name: '蛋白粉', mealType: 'snack', category: 'snack-dessert', calories: 120, protein: 24, carbs: 2, fat: 1.5, servingSize: 30, servingUnit: 'g', isPreset: true },
-  { name: '酸奶', mealType: 'snack', category: 'snack-dessert', calories: 144, protein: 5, carbs: 18, fat: 5.5, servingSize: 200, servingUnit: 'g', isPreset: true },
-  { name: '全麦饼干', mealType: 'snack', category: 'snack-dessert', calories: 130, protein: 2, carbs: 20, fat: 4.5, servingSize: 30, servingUnit: 'g', isPreset: true },
-  { name: '巧克力', mealType: 'snack', category: 'snack-dessert', calories: 220, protein: 2.5, carbs: 22, fat: 14, servingSize: 40, servingUnit: 'g', isPreset: true },
-  { name: '薯片', mealType: 'snack', category: 'snack-dessert', calories: 270, protein: 3.5, carbs: 26, fat: 18, servingSize: 60, servingUnit: 'g', isPreset: true },
-  { name: '冰淇淋(甜筒)', mealType: 'snack', category: 'snack-dessert', calories: 200, protein: 4, carbs: 25, fat: 9, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '蛋挞', mealType: 'snack', category: 'snack-dessert', calories: 180, protein: 4, carbs: 18, fat: 10, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '蛋糕(奶油)', mealType: 'snack', category: 'snack-dessert', calories: 350, protein: 5, carbs: 35, fat: 22, servingSize: 100, servingUnit: 'g', isPreset: true },
-  { name: '肉松饼', mealType: 'snack', category: 'snack-dessert', calories: 150, protein: 5, carbs: 16, fat: 7, servingSize: 1, servingUnit: '个', isPreset: true },
-  { name: '能量棒', mealType: 'snack', category: 'snack-dessert', calories: 190, protein: 8, carbs: 22, fat: 8, servingSize: 1, servingUnit: '根', isPreset: true },
-
-  // ====================================================================
-  // BEVERAGES — 饮品 (10 items)
-  // ====================================================================
-  { name: '美式咖啡', mealType: 'snack', category: 'beverage', calories: 5, protein: 0, carbs: 0, fat: 0, servingSize: 350, servingUnit: 'ml', isPreset: true },
-  { name: '拿铁咖啡', mealType: 'snack', category: 'beverage', calories: 150, protein: 8, carbs: 12, fat: 8, servingSize: 350, servingUnit: 'ml', isPreset: true },
-  { name: '可乐', mealType: 'snack', category: 'beverage', calories: 139, protein: 0, carbs: 35, fat: 0, servingSize: 330, servingUnit: 'ml', isPreset: true },
-  { name: '零度可乐', mealType: 'snack', category: 'beverage', calories: 0, protein: 0, carbs: 0, fat: 0, servingSize: 330, servingUnit: 'ml', isPreset: true },
-  { name: '橙汁', mealType: 'snack', category: 'beverage', calories: 135, protein: 1, carbs: 31, fat: 0.5, servingSize: 330, servingUnit: 'ml', isPreset: true },
-  { name: '奶茶(珍珠)', mealType: 'snack', category: 'beverage', calories: 350, protein: 3, carbs: 45, fat: 16, servingSize: 500, servingUnit: 'ml', isPreset: true },
-  { name: '啤酒', mealType: 'snack', category: 'beverage', calories: 130, protein: 1.5, carbs: 11, fat: 0, servingSize: 500, servingUnit: 'ml', isPreset: true },
-  { name: '白酒', mealType: 'snack', category: 'beverage', calories: 220, protein: 0, carbs: 0, fat: 0, servingSize: 100, servingUnit: 'ml', isPreset: true },
-  { name: '运动饮料', mealType: 'snack', category: 'beverage', calories: 110, protein: 0, carbs: 27, fat: 0, servingSize: 500, servingUnit: 'ml', isPreset: true },
-  { name: '椰子水', mealType: 'snack', category: 'beverage', calories: 55, protein: 0.5, carbs: 13, fat: 0, servingSize: 330, servingUnit: 'ml', isPreset: true },
+  {
+    "name": "牛奶",
+    "mealType": "breakfast",
+    "category": "beverage",
+    "servingSize": 250.0,
+    "servingUnit": "ml",
+    "calories": 158,
+    "protein": 8.0,
+    "carbs": 11.5,
+    "fat": 9.0,
+    "isPreset": true,
+    "per100": {
+      "calories": 63,
+      "protein": 3.2,
+      "carbs": 4.6,
+      "fat": 3.6,
+      "fiber": 0.0,
+      "sodium": 36
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "L0102103"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "全脂鮮乳(6月取樣)",
+        "grams": 250
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "豆浆",
+    "mealType": "breakfast",
+    "category": "beverage",
+    "servingSize": 250.0,
+    "servingUnit": "ml",
+    "calories": 150,
+    "protein": 8.0,
+    "carbs": 22.5,
+    "fat": 3.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 60,
+      "protein": 3.2,
+      "carbs": 9.0,
+      "fat": 1.3,
+      "fiber": 2.1,
+      "sodium": 36
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "R5000101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "豆漿",
+        "grams": 250
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "水煮蛋",
+    "mealType": "breakfast",
+    "category": "breakfast",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 139,
+    "protein": 12.9,
+    "carbs": 1.3,
+    "fat": 9.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 139,
+      "protein": 12.9,
+      "carbs": 1.3,
+      "fat": 9.2,
+      "fiber": 0.0,
+      "sodium": 129
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "K0100101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "雞蛋(白殼)",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "煎蛋",
+    "mealType": "breakfast",
+    "category": "breakfast",
+    "servingSize": 55.0,
+    "servingUnit": "g",
+    "calories": 116,
+    "protein": 6.3,
+    "carbs": 0.4,
+    "fat": 9.8,
+    "isPreset": true,
+    "per100": {
+      "calories": 210,
+      "protein": 11.4,
+      "carbs": 0.7,
+      "fat": 17.7,
+      "fiber": 0.0,
+      "sodium": 129
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        171287,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "鸡蛋",
+        "grams": 50
+      },
+      {
+        "name": "大豆油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "燕麦粥",
+    "mealType": "breakfast",
+    "category": "breakfast",
+    "servingSize": 240.0,
+    "servingUnit": "g",
+    "calories": 274,
+    "protein": 11.6,
+    "carbs": 36.7,
+    "fat": 9.1,
+    "isPreset": true,
+    "per100": {
+      "calories": 114,
+      "protein": 4.8,
+      "carbs": 15.3,
+      "fat": 3.8,
+      "fiber": 1.7,
+      "sodium": 37
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        171265,
+        173904
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "燕麦片",
+        "grams": 40
+      },
+      {
+        "name": "牛奶",
+        "grams": 200
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "素包子",
+    "mealType": "breakfast",
+    "category": "breakfast",
+    "servingSize": 147.0,
+    "servingUnit": "g",
+    "calories": 244,
+    "protein": 6.8,
+    "carbs": 47.4,
+    "fat": 2.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 166,
+      "protein": 4.6,
+      "carbs": 32.2,
+      "fat": 1.8,
+      "fiber": 1.5,
+      "sodium": 4
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168894,
+        169979,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "面粉（中筋）",
+        "grams": 60
+      },
+      {
+        "name": "大白菜",
+        "grams": 50
+      },
+      {
+        "name": "大豆油",
+        "grams": 2
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "肉包子",
+    "mealType": "breakfast",
+    "category": "breakfast",
+    "servingSize": 142.0,
+    "servingUnit": "g",
+    "calories": 369,
+    "protein": 8.8,
+    "carbs": 46.4,
+    "fat": 15.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 260,
+      "protein": 6.2,
+      "carbs": 32.7,
+      "fat": 11.2,
+      "fiber": 1.3,
+      "sodium": 8
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        167812,
+        168894,
+        169979,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "面粉（中筋）",
+        "grams": 60
+      },
+      {
+        "name": "猪五花肉",
+        "grams": 25
+      },
+      {
+        "name": "大白菜",
+        "grams": 20
+      },
+      {
+        "name": "大豆油",
+        "grams": 2
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "馄饨",
+    "mealType": "breakfast",
+    "category": "home-cooking",
+    "servingSize": 243.0,
+    "servingUnit": "g",
+    "calories": 258,
+    "protein": 14.7,
+    "carbs": 38.2,
+    "fat": 4.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 106,
+      "protein": 6.0,
+      "carbs": 15.7,
+      "fat": 1.9,
+      "fiber": 0.6,
+      "sodium": 15
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168263,
+        168894,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "面粉（中筋）",
+        "grams": 50
+      },
+      {
+        "name": "猪瘦肉",
+        "grams": 40
+      },
+      {
+        "name": "大豆油",
+        "grams": 3
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "全麦面包（2 片）",
+    "mealType": "breakfast",
+    "category": "staple",
+    "servingSize": 80.0,
+    "servingUnit": "g",
+    "calories": 234,
+    "protein": 8.0,
+    "carbs": 39.4,
+    "fat": 4.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 292,
+      "protein": 10.0,
+      "carbs": 49.2,
+      "fat": 6.1,
+      "fiber": 4.2,
+      "sodium": 355
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "Q1000201"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "土司(含全穀粉)",
+        "grams": 80
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "玉米",
+    "mealType": "breakfast",
+    "category": "staple",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 144,
+    "protein": 5.1,
+    "carbs": 31.5,
+    "fat": 2.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 96,
+      "protein": 3.4,
+      "carbs": 21.0,
+      "fat": 1.5,
+      "fiber": 2.4,
+      "sodium": 1
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169999
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "玉米（煮）",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "白吐司（2 片）",
+    "mealType": "breakfast",
+    "category": "staple",
+    "servingSize": 70.0,
+    "servingUnit": "g",
+    "calories": 202,
+    "protein": 6.7,
+    "carbs": 34.0,
+    "fat": 4.4,
+    "isPreset": true,
+    "per100": {
+      "calories": 289,
+      "protein": 9.5,
+      "carbs": 48.6,
+      "fat": 6.3,
+      "fiber": 3.0,
+      "sodium": 443
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "Q1000101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "土司",
+        "grams": 70
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "白粥",
+    "mealType": "breakfast",
+    "category": "staple",
+    "servingSize": 330.0,
+    "servingUnit": "g",
+    "calories": 39,
+    "protein": 0.8,
+    "carbs": 8.5,
+    "fat": 0.1,
+    "isPreset": true,
+    "per100": {
+      "calories": 12,
+      "protein": 0.2,
+      "carbs": 2.6,
+      "fat": 0.0,
+      "fiber": 0.0,
+      "sodium": 0
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168878
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "白米饭",
+        "grams": 30
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "红薯",
+    "mealType": "breakfast",
+    "category": "staple",
+    "servingSize": 200.0,
+    "servingUnit": "g",
+    "calories": 180,
+    "protein": 4.0,
+    "carbs": 41.4,
+    "fat": 0.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 90,
+      "protein": 2.0,
+      "carbs": 20.7,
+      "fat": 0.2,
+      "fiber": 3.3,
+      "sodium": 36
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168483
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "红薯（烤）",
+        "grams": 200
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "馒头",
+    "mealType": "breakfast",
+    "category": "staple",
+    "servingSize": 148.0,
+    "servingUnit": "g",
+    "calories": 367,
+    "protein": 12.0,
+    "carbs": 75.9,
+    "fat": 1.8,
+    "isPreset": true,
+    "per100": {
+      "calories": 248,
+      "protein": 8.1,
+      "carbs": 51.3,
+      "fat": 1.2,
+      "fiber": 1.1,
+      "sodium": 182
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "R2400201"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "白饅頭",
+        "grams": 148
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "汉堡",
+    "mealType": "lunch",
+    "category": "fast-food",
+    "servingSize": 110.0,
+    "servingUnit": "g",
+    "calories": 327,
+    "protein": 18.2,
+    "carbs": 34.7,
+    "fat": 13.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 297,
+      "protein": 16.5,
+      "carbs": 31.5,
+      "fat": 12.0,
+      "fiber": 1.7,
+      "sodium": 331
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        170693
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "汉堡",
+        "grams": 110
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "炒面",
+    "mealType": "lunch",
+    "category": "home-cooking",
+    "servingSize": 345.0,
+    "servingUnit": "g",
+    "calories": 441,
+    "protein": 22.3,
+    "carbs": 53.2,
+    "fat": 15.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 128,
+      "protein": 6.5,
+      "carbs": 15.4,
+      "fat": 4.6,
+      "fiber": 1.0,
+      "sodium": 97
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168263,
+        169732,
+        169979,
+        171411,
+        174277
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "面条（煮）",
+        "grams": 200
+      },
+      {
+        "name": "大白菜",
+        "grams": 80
+      },
+      {
+        "name": "猪瘦肉",
+        "grams": 50
+      },
+      {
+        "name": "大豆油",
+        "grams": 10
+      },
+      {
+        "name": "酱油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "牛肉面",
+    "mealType": "lunch",
+    "category": "home-cooking",
+    "servingSize": 485.0,
+    "servingUnit": "g",
+    "calories": 428,
+    "protein": 27.7,
+    "carbs": 50.3,
+    "fat": 12.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 88,
+      "protein": 5.7,
+      "carbs": 10.4,
+      "fat": 2.7,
+      "fiber": 0.5,
+      "sodium": 10
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169732,
+        171411,
+        171766
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "面条（煮）",
+        "grams": 200
+      },
+      {
+        "name": "牛里脊",
+        "grams": 80
+      },
+      {
+        "name": "大豆油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "番茄炒蛋",
+    "mealType": "lunch",
+    "category": "home-cooking",
+    "servingSize": 288.0,
+    "servingUnit": "g",
+    "calories": 246,
+    "protein": 14.1,
+    "carbs": 7.7,
+    "fat": 17.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 85,
+      "protein": 4.9,
+      "carbs": 2.7,
+      "fat": 6.2,
+      "fiber": 0.8,
+      "sodium": 52
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        170457,
+        171287,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "番茄",
+        "grams": 180
+      },
+      {
+        "name": "鸡蛋",
+        "grams": 100
+      },
+      {
+        "name": "大豆油",
+        "grams": 8
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "蛋炒饭",
+    "mealType": "lunch",
+    "category": "home-cooking",
+    "servingSize": 338.0,
+    "servingUnit": "g",
+    "calories": 480,
+    "protein": 13.3,
+    "carbs": 73.7,
+    "fat": 13.5,
+    "isPreset": true,
+    "per100": {
+      "calories": 142,
+      "protein": 3.9,
+      "carbs": 21.8,
+      "fat": 4.0,
+      "fiber": 0.5,
+      "sodium": 28
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168878,
+        170393,
+        171287,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "白米饭",
+        "grams": 250
+      },
+      {
+        "name": "鸡蛋",
+        "grams": 50
+      },
+      {
+        "name": "胡萝卜",
+        "grams": 30
+      },
+      {
+        "name": "大豆油",
+        "grams": 8
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "酸辣土豆丝",
+    "mealType": "lunch",
+    "category": "home-cooking",
+    "servingSize": 178.0,
+    "servingUnit": "g",
+    "calories": 204,
+    "protein": 2.7,
+    "carbs": 30.9,
+    "fat": 8.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 114,
+      "protein": 1.5,
+      "carbs": 17.4,
+      "fat": 4.6,
+      "fiber": 1.7,
+      "sodium": 5
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        170427,
+        170440,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "土豆（煮）",
+        "grams": 150
+      },
+      {
+        "name": "青椒",
+        "grams": 20
+      },
+      {
+        "name": "大豆油",
+        "grams": 8
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "青椒肉丝",
+    "mealType": "lunch",
+    "category": "home-cooking",
+    "servingSize": 213.0,
+    "servingUnit": "g",
+    "calories": 196,
+    "protein": 20.4,
+    "carbs": 5.8,
+    "fat": 10.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 92,
+      "protein": 9.6,
+      "carbs": 2.7,
+      "fat": 5.0,
+      "fiber": 1.0,
+      "sodium": 163
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168263,
+        170427,
+        171411,
+        174277
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "青椒",
+        "grams": 120
+      },
+      {
+        "name": "猪瘦肉",
+        "grams": 80
+      },
+      {
+        "name": "大豆油",
+        "grams": 8
+      },
+      {
+        "name": "酱油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "饺子（10 个）",
+    "mealType": "lunch",
+    "category": "home-cooking",
+    "servingSize": 235.0,
+    "servingUnit": "g",
+    "calories": 552,
+    "protein": 16.9,
+    "carbs": 67.9,
+    "fat": 23.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 235,
+      "protein": 7.2,
+      "carbs": 28.9,
+      "fat": 10.1,
+      "fiber": 2.1,
+      "sodium": 333
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "R2200801"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "冷凍豬肉熟水餃",
+        "grams": 235
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "三文鱼",
+    "mealType": "lunch",
+    "category": "meat",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 155,
+    "protein": 23.6,
+    "carbs": 0.0,
+    "fat": 6.0,
+    "isPreset": true,
+    "per100": {
+      "calories": 155,
+      "protein": 23.6,
+      "carbs": 0.0,
+      "fat": 6.0,
+      "fiber": 0.0,
+      "sodium": 45
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "J0402401"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "大西洋鮭魚(台灣養殖)",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "北豆腐",
+    "mealType": "lunch",
+    "category": "meat",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 132,
+    "protein": 12.8,
+    "carbs": 9.0,
+    "fat": 5.1,
+    "isPreset": true,
+    "per100": {
+      "calories": 88,
+      "protein": 8.5,
+      "carbs": 6.0,
+      "fat": 3.4,
+      "fiber": 0.6,
+      "sodium": 2
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "R4700901"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "傳統豆腐",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "牛里脊",
+    "mealType": "lunch",
+    "category": "meat",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 135,
+    "protein": 23.3,
+    "carbs": 0.0,
+    "fat": 4.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 135,
+      "protein": 23.3,
+      "carbs": 0.0,
+      "fat": 4.7,
+      "fiber": 0.0,
+      "sodium": 47
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        171766
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "牛里脊",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "猪瘦肉",
+    "mealType": "lunch",
+    "category": "meat",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 123,
+    "protein": 23.8,
+    "carbs": 0.0,
+    "fat": 3.1,
+    "isPreset": true,
+    "per100": {
+      "calories": 123,
+      "protein": 23.8,
+      "carbs": 0.0,
+      "fat": 3.1,
+      "fiber": 0.0,
+      "sodium": 87
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168263
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "猪瘦肉",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "虾仁",
+    "mealType": "lunch",
+    "category": "meat",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 85,
+    "protein": 20.1,
+    "carbs": 0.0,
+    "fat": 0.5,
+    "isPreset": true,
+    "per100": {
+      "calories": 85,
+      "protein": 20.1,
+      "carbs": 0.0,
+      "fat": 0.5,
+      "fiber": 0.0,
+      "sodium": 119
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        175179
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "虾仁",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "鸡胸肉",
+    "mealType": "lunch",
+    "category": "meat",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 180,
+    "protein": 33.8,
+    "carbs": 0.0,
+    "fat": 3.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 120,
+      "protein": 22.5,
+      "carbs": 0.0,
+      "fat": 2.6,
+      "fiber": 0.0,
+      "sodium": 45
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        171077
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "鸡胸肉",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "鸡腿肉",
+    "mealType": "lunch",
+    "category": "meat",
+    "servingSize": 120.0,
+    "servingUnit": "g",
+    "calories": 145,
+    "protein": 23.6,
+    "carbs": 0.0,
+    "fat": 4.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 121,
+      "protein": 19.7,
+      "carbs": 0.0,
+      "fat": 4.1,
+      "fiber": 0.0,
+      "sodium": 95
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        173627
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "鸡腿肉",
+        "grams": 120
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "白米饭",
+    "mealType": "lunch",
+    "category": "staple",
+    "servingSize": 200.0,
+    "servingUnit": "g",
+    "calories": 260,
+    "protein": 5.4,
+    "carbs": 56.3,
+    "fat": 0.6,
+    "isPreset": true,
+    "per100": {
+      "calories": 130,
+      "protein": 2.7,
+      "carbs": 28.2,
+      "fat": 0.3,
+      "fiber": 0.4,
+      "sodium": 1
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168878
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "白米饭",
+        "grams": 200
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "糙米饭",
+    "mealType": "lunch",
+    "category": "staple",
+    "servingSize": 200.0,
+    "servingUnit": "g",
+    "calories": 246,
+    "protein": 5.5,
+    "carbs": 51.2,
+    "fat": 1.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 123,
+      "protein": 2.7,
+      "carbs": 25.6,
+      "fat": 1.0,
+      "fiber": 1.6,
+      "sodium": 4
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169704
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "糙米饭",
+        "grams": 200
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "凉拌黄瓜",
+    "mealType": "lunch",
+    "category": "vegetable",
+    "servingSize": 208.0,
+    "servingUnit": "g",
+    "calories": 82,
+    "protein": 1.3,
+    "carbs": 9.3,
+    "fat": 5.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 39,
+      "protein": 0.6,
+      "carbs": 4.5,
+      "fat": 2.5,
+      "fiber": 0.5,
+      "sodium": 188
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168409,
+        169655,
+        171411,
+        173468
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "黄瓜",
+        "grams": 200
+      },
+      {
+        "name": "大豆油",
+        "grams": 5
+      },
+      {
+        "name": "白砂糖",
+        "grams": 2
+      },
+      {
+        "name": "盐",
+        "grams": 1
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "炒大白菜",
+    "mealType": "lunch",
+    "category": "vegetable",
+    "servingSize": 208.0,
+    "servingUnit": "g",
+    "calories": 103,
+    "protein": 2.4,
+    "carbs": 6.5,
+    "fat": 8.4,
+    "isPreset": true,
+    "per100": {
+      "calories": 49,
+      "protein": 1.2,
+      "carbs": 3.1,
+      "fat": 4.0,
+      "fiber": 1.2,
+      "sodium": 9
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169979,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "大白菜",
+        "grams": 200
+      },
+      {
+        "name": "大豆油",
+        "grams": 8
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "蒜蓉西兰花",
+    "mealType": "lunch",
+    "category": "vegetable",
+    "servingSize": 210.0,
+    "servingUnit": "g",
+    "calories": 120,
+    "protein": 6.0,
+    "carbs": 14.9,
+    "fat": 5.8,
+    "isPreset": true,
+    "per100": {
+      "calories": 57,
+      "protein": 2.8,
+      "carbs": 7.1,
+      "fat": 2.7,
+      "fiber": 2.5,
+      "sodium": 32
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169230,
+        170379,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "西兰花",
+        "grams": 200
+      },
+      {
+        "name": "大蒜",
+        "grams": 5
+      },
+      {
+        "name": "大豆油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "西兰花",
+    "mealType": "lunch",
+    "category": "vegetable",
+    "servingSize": 204.0,
+    "servingUnit": "g",
+    "calories": 103,
+    "protein": 5.6,
+    "carbs": 13.3,
+    "fat": 4.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 51,
+      "protein": 2.8,
+      "carbs": 6.5,
+      "fat": 2.3,
+      "fiber": 2.5,
+      "sodium": 32
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        170379,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "西兰花",
+        "grams": 200
+      },
+      {
+        "name": "大豆油",
+        "grams": 4
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "炸鸡",
+    "mealType": "dinner",
+    "category": "fast-food",
+    "servingSize": 155.0,
+    "servingUnit": "g",
+    "calories": 351,
+    "protein": 25.7,
+    "carbs": 15.3,
+    "fat": 20.1,
+    "isPreset": true,
+    "per100": {
+      "calories": 226,
+      "protein": 16.6,
+      "carbs": 9.8,
+      "fat": 13.0,
+      "fiber": 0.3,
+      "sodium": 74
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168894,
+        171411,
+        173627
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "鸡腿肉",
+        "grams": 120
+      },
+      {
+        "name": "面粉（中筋）",
+        "grams": 20
+      },
+      {
+        "name": "大豆油",
+        "grams": 15
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "宫保鸡丁",
+    "mealType": "dinner",
+    "category": "home-cooking",
+    "servingSize": 151.0,
+    "servingUnit": "g",
+    "calories": 314,
+    "protein": 31.3,
+    "carbs": 5.7,
+    "fat": 18.6,
+    "isPreset": true,
+    "per100": {
+      "calories": 208,
+      "protein": 20.7,
+      "carbs": 3.8,
+      "fat": 12.3,
+      "fiber": 0.9,
+      "sodium": 219
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169655,
+        171077,
+        171411,
+        172430,
+        174277
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "鸡胸肉",
+        "grams": 120
+      },
+      {
+        "name": "花生",
+        "grams": 15
+      },
+      {
+        "name": "大豆油",
+        "grams": 8
+      },
+      {
+        "name": "酱油",
+        "grams": 5
+      },
+      {
+        "name": "白砂糖",
+        "grams": 3
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "番茄牛腩",
+    "mealType": "dinner",
+    "category": "home-cooking",
+    "servingSize": 375.0,
+    "servingUnit": "g",
+    "calories": 233,
+    "protein": 29.3,
+    "carbs": 5.8,
+    "fat": 10.9,
+    "isPreset": true,
+    "per100": {
+      "calories": 62,
+      "protein": 7.8,
+      "carbs": 1.6,
+      "fat": 2.9,
+      "fiber": 0.5,
+      "sodium": 17
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        170457,
+        171411,
+        171766
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "牛里脊",
+        "grams": 120
+      },
+      {
+        "name": "番茄",
+        "grams": 150
+      },
+      {
+        "name": "大豆油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "糖醋里脊",
+    "mealType": "dinner",
+    "category": "home-cooking",
+    "servingSize": 157.0,
+    "servingUnit": "g",
+    "calories": 363,
+    "protein": 29.5,
+    "carbs": 19.6,
+    "fat": 18.8,
+    "isPreset": true,
+    "per100": {
+      "calories": 231,
+      "protein": 18.8,
+      "carbs": 12.5,
+      "fat": 12.0,
+      "fiber": 0.2,
+      "sodium": 67
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168263,
+        168894,
+        169655,
+        171411
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "猪瘦肉",
+        "grams": 120
+      },
+      {
+        "name": "面粉（中筋）",
+        "grams": 10
+      },
+      {
+        "name": "白砂糖",
+        "grams": 12
+      },
+      {
+        "name": "大豆油",
+        "grams": 15
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "红烧肉",
+    "mealType": "dinner",
+    "category": "home-cooking",
+    "servingSize": 133.0,
+    "servingUnit": "g",
+    "calories": 645,
+    "protein": 11.9,
+    "carbs": 5.4,
+    "fat": 63.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 485,
+      "protein": 8.9,
+      "carbs": 4.1,
+      "fat": 47.9,
+      "fiber": 0.0,
+      "sodium": 359
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        167812,
+        169655,
+        174277
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "猪五花肉",
+        "grams": 120
+      },
+      {
+        "name": "白砂糖",
+        "grams": 5
+      },
+      {
+        "name": "酱油",
+        "grams": 8
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "鱼香肉丝",
+    "mealType": "dinner",
+    "category": "home-cooking",
+    "servingSize": 190.0,
+    "servingUnit": "g",
+    "calories": 256,
+    "protein": 24.8,
+    "carbs": 10.5,
+    "fat": 13.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 135,
+      "protein": 13.0,
+      "carbs": 5.5,
+      "fat": 7.0,
+      "fiber": 0.9,
+      "sodium": 205
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168263,
+        169655,
+        170393,
+        170427,
+        171411,
+        174277
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "猪瘦肉",
+        "grams": 100
+      },
+      {
+        "name": "胡萝卜",
+        "grams": 40
+      },
+      {
+        "name": "青椒",
+        "grams": 30
+      },
+      {
+        "name": "大豆油",
+        "grams": 10
+      },
+      {
+        "name": "白砂糖",
+        "grams": 5
+      },
+      {
+        "name": "酱油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "麻婆豆腐",
+    "mealType": "dinner",
+    "category": "home-cooking",
+    "servingSize": 255.0,
+    "servingUnit": "g",
+    "calories": 428,
+    "protein": 44.4,
+    "carbs": 5.8,
+    "fat": 28.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 168,
+      "protein": 17.4,
+      "carbs": 2.3,
+      "fat": 11.3,
+      "fiber": 1.8,
+      "sodium": 132
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        168263,
+        171411,
+        172475,
+        174277
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "北豆腐",
+        "grams": 200
+      },
+      {
+        "name": "猪瘦肉",
+        "grams": 40
+      },
+      {
+        "name": "大豆油",
+        "grams": 10
+      },
+      {
+        "name": "酱油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "火锅拼盘",
+    "mealType": "dinner",
+    "category": "hotpot",
+    "servingSize": 900.0,
+    "servingUnit": "g",
+    "calories": 397,
+    "protein": 54.1,
+    "carbs": 12.3,
+    "fat": 18.4,
+    "isPreset": true,
+    "per100": {
+      "calories": 44,
+      "protein": 6.0,
+      "carbs": 1.4,
+      "fat": 2.0,
+      "fiber": 0.7,
+      "sodium": 10
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169251,
+        169979,
+        171766,
+        172475
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "牛里脊",
+        "grams": 100
+      },
+      {
+        "name": "北豆腐",
+        "grams": 150
+      },
+      {
+        "name": "大白菜",
+        "grams": 150
+      },
+      {
+        "name": "白蘑菇",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "清蒸鲈鱼",
+    "mealType": "dinner",
+    "category": "meat",
+    "servingSize": 160.0,
+    "servingUnit": "g",
+    "calories": 192,
+    "protein": 28.1,
+    "carbs": 0.2,
+    "fat": 8.0,
+    "isPreset": true,
+    "per100": {
+      "calories": 120,
+      "protein": 17.5,
+      "carbs": 0.2,
+      "fat": 5.0,
+      "fiber": 0.0,
+      "sodium": 235
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        171411,
+        174277,
+        175142
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "鲈鱼",
+        "grams": 150
+      },
+      {
+        "name": "酱油",
+        "grams": 5
+      },
+      {
+        "name": "大豆油",
+        "grams": 5
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "可乐",
+    "mealType": "snack",
+    "category": "beverage",
+    "servingSize": 330.0,
+    "servingUnit": "ml",
+    "calories": 168,
+    "protein": 0.0,
+    "carbs": 42.2,
+    "fat": 0.0,
+    "isPreset": true,
+    "per100": {
+      "calories": 51,
+      "protein": 0.0,
+      "carbs": 12.8,
+      "fat": 0.0,
+      "fiber": 0.0,
+      "sodium": 7
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "O0600101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "可樂",
+        "grams": 330
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "啤酒",
+    "mealType": "snack",
+    "category": "beverage",
+    "servingSize": 330.0,
+    "servingUnit": "ml",
+    "calories": 162,
+    "protein": 0.0,
+    "carbs": 29.4,
+    "fat": 0.0,
+    "isPreset": true,
+    "per100": {
+      "calories": 49,
+      "protein": 0.0,
+      "carbs": 8.9,
+      "fat": 0.0,
+      "fiber": 0.0,
+      "sodium": 3
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "R9900102"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "啤酒",
+        "grams": 330
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "橙汁",
+    "mealType": "snack",
+    "category": "beverage",
+    "servingSize": 250.0,
+    "servingUnit": "ml",
+    "calories": 120,
+    "protein": 1.5,
+    "carbs": 26.8,
+    "fat": 0.8,
+    "isPreset": true,
+    "per100": {
+      "calories": 48,
+      "protein": 0.6,
+      "carbs": 10.7,
+      "fat": 0.3,
+      "fiber": 0.3,
+      "sodium": 8
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "O0100401"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "柳橙汁(100%)",
+        "grams": 250
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "薯条",
+    "mealType": "snack",
+    "category": "fast-food",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 312,
+    "protein": 3.4,
+    "carbs": 41.4,
+    "fat": 14.7,
+    "isPreset": true,
+    "per100": {
+      "calories": 312,
+      "protein": 3.4,
+      "carbs": 41.4,
+      "fat": 14.7,
+      "fiber": 3.8,
+      "sodium": 210
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        170698
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "薯条",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "桃",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 77,
+    "protein": 1.8,
+    "carbs": 19.2,
+    "fat": 0.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 51,
+      "protein": 1.2,
+      "carbs": 12.8,
+      "fat": 0.1,
+      "fiber": 1.7,
+      "sodium": 7
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D2800202"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "玫瑰桃",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "梨",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 200.0,
+    "servingUnit": "g",
+    "calories": 124,
+    "protein": 0.6,
+    "carbs": 33.0,
+    "fat": 0.4,
+    "isPreset": true,
+    "per100": {
+      "calories": 62,
+      "protein": 0.3,
+      "carbs": 16.5,
+      "fat": 0.2,
+      "fiber": 2.6,
+      "sodium": 0
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D3000101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "西洋梨(青皮)",
+        "grams": 200
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "橙子",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 66,
+    "protein": 1.2,
+    "carbs": 16.5,
+    "fat": 0.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 44,
+      "protein": 0.8,
+      "carbs": 11.0,
+      "fat": 0.1,
+      "fiber": 2.1,
+      "sodium": 5
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D3600101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "柳橙",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "猕猴桃",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 56,
+    "protein": 1.1,
+    "carbs": 14.0,
+    "fat": 0.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 56,
+      "protein": 1.1,
+      "carbs": 14.0,
+      "fat": 0.3,
+      "fiber": 2.7,
+      "sodium": 3
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D0500201"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "奇異果",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "芒果",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 78,
+    "protein": 1.2,
+    "carbs": 19.5,
+    "fat": 0.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 52,
+      "protein": 0.8,
+      "carbs": 13.0,
+      "fat": 0.2,
+      "fiber": 1.4,
+      "sodium": 8
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D2100403"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "金煌芒果",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "苹果",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 180.0,
+    "servingUnit": "g",
+    "calories": 88,
+    "protein": 0.4,
+    "carbs": 23.6,
+    "fat": 0.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 49,
+      "protein": 0.2,
+      "carbs": 13.1,
+      "fat": 0.1,
+      "fiber": 1.3,
+      "sodium": 3
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D3200404"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "富士蘋果",
+        "grams": 180
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "草莓",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 59,
+    "protein": 1.5,
+    "carbs": 14.0,
+    "fat": 0.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 39,
+      "protein": 1.0,
+      "carbs": 9.3,
+      "fat": 0.2,
+      "fiber": 1.8,
+      "sodium": 7
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D1400101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "草莓",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "葡萄",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 150.0,
+    "servingUnit": "g",
+    "calories": 78,
+    "protein": 0.8,
+    "carbs": 20.6,
+    "fat": 0.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 52,
+      "protein": 0.5,
+      "carbs": 13.7,
+      "fat": 0.1,
+      "fiber": 0.4,
+      "sodium": 0
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D1700302"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "意大利葡萄",
+        "grams": 150
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "蓝莓",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 100.0,
+    "servingUnit": "g",
+    "calories": 53,
+    "protein": 0.5,
+    "carbs": 13.6,
+    "fat": 0.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 53,
+      "protein": 0.5,
+      "carbs": 13.6,
+      "fat": 0.3,
+      "fiber": 1.8,
+      "sodium": 0
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D5000101"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "藍莓(台灣)",
+        "grams": 100
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "西瓜",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 300.0,
+    "servingUnit": "g",
+    "calories": 81,
+    "protein": 2.1,
+    "carbs": 19.5,
+    "fat": 0.6,
+    "isPreset": true,
+    "per100": {
+      "calories": 27,
+      "protein": 0.7,
+      "carbs": 6.5,
+      "fat": 0.2,
+      "fiber": 0.5,
+      "sodium": 1
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D1900204"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "鳳光西瓜",
+        "grams": 300
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "香蕉",
+    "mealType": "snack",
+    "category": "fruit",
+    "servingSize": 120.0,
+    "servingUnit": "g",
+    "calories": 82,
+    "protein": 1.6,
+    "carbs": 20.5,
+    "fat": 0.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 68,
+      "protein": 1.3,
+      "carbs": 17.1,
+      "fat": 0.2,
+      "fiber": 1.6,
+      "sodium": 0
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "D0800501"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "北蕉(7天)",
+        "grams": 120
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "原味酸奶",
+    "mealType": "snack",
+    "category": "snack-dessert",
+    "servingSize": 200.0,
+    "servingUnit": "g",
+    "calories": 122,
+    "protein": 6.9,
+    "carbs": 9.3,
+    "fat": 6.5,
+    "isPreset": true,
+    "per100": {
+      "calories": 61,
+      "protein": 3.5,
+      "carbs": 4.7,
+      "fat": 3.3,
+      "fiber": 0.0,
+      "sodium": 46
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        171284
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "原味酸奶",
+        "grams": 200
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "消化饼干",
+    "mealType": "snack",
+    "category": "snack-dessert",
+    "servingSize": 30.0,
+    "servingUnit": "g",
+    "calories": 129,
+    "protein": 2.0,
+    "carbs": 23.3,
+    "fat": 3.2,
+    "isPreset": true,
+    "per100": {
+      "calories": 430,
+      "protein": 6.7,
+      "carbs": 77.7,
+      "fat": 10.6,
+      "fiber": 3.4,
+      "sodium": 516
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        174957
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "消化饼干",
+        "grams": 30
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "薯片",
+    "mealType": "snack",
+    "category": "snack-dessert",
+    "servingSize": 30.0,
+    "servingUnit": "g",
+    "calories": 166,
+    "protein": 1.6,
+    "carbs": 16.7,
+    "fat": 10.3,
+    "isPreset": true,
+    "per100": {
+      "calories": 553,
+      "protein": 5.2,
+      "carbs": 55.8,
+      "fat": 34.3,
+      "fiber": 2.2,
+      "sodium": 383
+    },
+    "source": {
+      "name": "食品營養成分資料庫 TFND",
+      "version": "食品藥物管理署（2025-10）",
+      "ids": [
+        "Q4200201"
+      ],
+      "url": "https://data.fda.gov.tw/"
+    },
+    "ingredients": [
+      {
+        "name": "洋芋片",
+        "grams": 30
+      }
+    ],
+    "dataVersion": 3
+  },
+  {
+    "name": "黑巧克力",
+    "mealType": "snack",
+    "category": "snack-dessert",
+    "servingSize": 20.0,
+    "servingUnit": "g",
+    "calories": 111,
+    "protein": 1.1,
+    "carbs": 12.1,
+    "fat": 6.5,
+    "isPreset": true,
+    "per100": {
+      "calories": 556,
+      "protein": 5.5,
+      "carbs": 60.5,
+      "fat": 32.4,
+      "fiber": 6.5,
+      "sodium": 6
+    },
+    "source": {
+      "name": "USDA FoodData Central",
+      "version": "SR Legacy (2018-04)",
+      "ids": [
+        169592
+      ],
+      "url": "https://fdc.nal.usda.gov/"
+    },
+    "ingredients": [
+      {
+        "name": "黑巧克力",
+        "grams": 20
+      }
+    ],
+    "dataVersion": 3
+  }
 ];
 
 export default presetRecipes;

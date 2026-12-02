@@ -1,6 +1,8 @@
-# Health Tracker — 饮食活动追踪
+# Health Tracker · 日课
 
-个人的日常饮食与活动消耗记录工具，短期目标减脂，长期增肌塑形保持健康。
+个人的饮食、运动与体重记录工具。一天一页，记下来就成立；手机记录，桌面看周报。
+
+> 部署目标：\`health.wayne-apps.online\`，作为 WayneApps 门户下的一个工具。账号由门户统一登录，本项目不做注册与登录页。
 
 ## 技术栈
 
@@ -8,179 +10,90 @@
 |---|---|---|
 | 框架 | React 18 + TypeScript | 组件化、类型安全 |
 | 构建 | Vite 5 | 秒级冷启动、HMR |
-| 样式 | Tailwind CSS 3 | 移动端优先、原子化 CSS |
-| 状态管理 | Zustand | 轻量无 Provider，store 内聚 |
-| 本地数据库 | IndexedDB (Dexie.js) | 浏览器内置 NoSQL，数据存设备本地，离线可用 |
-| 图表 | Recharts | 进度环、宏量营养素柱状图 |
-| 图标 | Emoji | 零依赖，跨平台一致 |
+| 样式 | 自定义 CSS 设计系统 + Tailwind 3 | 绿白纸页／墨绿建议卡／暖橙动作，宋体数字 |
+| 状态 | Zustand | 轻量无 Provider |
+| 数据 | Dexie.js / IndexedDB | 浏览器本地，离线可用 |
+| 图表 | 手写 SVG | 不引图表库（包体从 690 KB 降到 321 KB） |
+| PWA | vite-plugin-pwa | 预缓存 + 导航回退 |
 
-不依赖任何后端服务，所有数据存储在浏览器 IndexedDB 中，隐私安全。
+## 页面
 
-## 数据持久化方案
+| 页面 | 做什么 |
+|---|---|
+| 今日 | 一句建议 + 今日账页 + 宏量与日结；建议来自蛋白缺口与剩余热量 |
+| 记录 | 这一天的账：四餐、运动、体重；行内改份量、删除可撤销 |
+| 趋势 | 滚动七天的跨页周报：摄入／运动／体重 + 结论 |
+| 食物库 | 140 条内置食物 + 自建；分类筛选与编辑 |
+| 我 | 身体数据、活动水平、目标；每日预算与备份 |
 
-```
-┌──────────────┐     ┌──────────────┐     ┌────────────────┐
-│  Zustand     │ ──▶ │  Dexie.js    │ ──▶ │  IndexedDB     │
-│  (内存状态)   │ ◀── │  (ORM 封装)   │ ◀── │  (浏览器沙箱)    │
-└──────────────┘     └──────────────┘     └────────────────┘
+## 关键交互（重新设计过的部分）
 
-每次状态变更立即写入 IndexedDB
-App 启动时从 IndexedDB 恢复到 Zustand
-```
+- **建议卡**：先给结论（还差多少蛋白），再给三样真实食物，一个主按钮整组加入当前餐段；「换一组」在规则内换组合。
+- **行内改份量**：点一行展开步进器，即时保存，不弹窗、不跳页。
+- **删除可撤销**：删除后底部出现 6 秒撤销条。
+- **批量记录**：食物库支持多选后一次入餐；搜索支持本地与 OpenFoodFacts 联网结果（可选）。
+- **门户账号**：页头显示门户身份，没有登录表单；未登录由门户跳转承担。
+- **响应式**：手机底部四字导航，桌面顶部横向导航 + 右侧边注栏。
 
-类比传统后端架构：
-- IndexedDB ≈ SQLite（设备本地关系型/对象型存储）
-- Dexie.js ≈ ORM 层（类似 Prisma/TypeORM）
-- Zustand ≈ 内存缓存层（类似 Redis，但同进程）
+## 数据层
 
-## 项目结构
+6 张表（DB v3）：\`recipes\`、\`foodLogs\`、\`activityLogs\`、\`weightLogs\`、\`userProfile\`、\`dailyTargets\`。
+\`foodLogs\` 存记录时快照（份数、热量、三大宏量），食谱被删记录不丢；\`weightLogs\` 同一天只留一条。
 
-```
+### TDEE 模型
+
+Mifflin-St Jeor：\`BMR = 10w + 6.25h − 5age + (男 5 / 女 −161)\`，乘以活动系数（1.2 / 1.375 / 1.55 / 1.725 / 1.9），再按目标 −500 / ±0 / +300 kcal 调整，宏量配比 40/30/30（减脂）、30/40/30（保持）、35/35/30（增肌）。
+
+> 已知待改进：40% 蛋白在 2017 kcal 下会算出 202 g，偏高。下一版建议改成按体重定蛋白（1.6–2.2 g/kg），再分配碳水与脂肪。
+
+## 食物数据
+
+内置 63 条食谱（71 种食材），按 11 类组织。单一食物用 **台湾食藥署 TFND**（24 条，OGDL 1.0），混合菜品按「食材克数 × USDA SR Legacy 每 100 g」（39 条，公有领域）计算；每条都记录了来源编号与食材清单。
+
+- 方法、许可、限制与重新生成：见 [doc/food-data.md](doc/food-data.md)
+- 内置数据版本变化时，应用启动会整批替换预设；自建条目不受影响
+- 联网搜索（OpenFoodFacts）只作为补录入口，不作为营养来源
+
+## 开发
+
+\`\`\`bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # dist/
+npm run preview
+\`\`\`
+
+开发模式下访问 \`/?seed=1\` 会写入一份示例数据（仅 DEV 生效，生产构建会移除）。清空数据：浏览器开发者工具 → Application → IndexedDB → 删掉 \`HealthTrackerDB\`。
+
+## 部署
+
+- 产物是纯静态文件，放在任意静态服务器即可；\`base\` 保持相对路径，子路径或子域名都能跑。
+- 目标地址 \`health.wayne-apps.online\`，由门户共享网关托管；前端只读取门户登录态，不做自己的鉴权。
+- 数据默认留在本机 IndexedDB；换域名会读不到老数据，迁移前先「我 → 导出 JSON」。
+
+## 目录
+
+\`\`\`
 src/
-├── db/
-│   └── database.ts          # Dexie 表定义 (5 张表)
-├── data/
-│   ├── presetRecipes.ts     # 50 种内置食谱
-│   └── presetActivities.ts  # 13 种内置运动
-├── stores/
-│   ├── recipeStore.ts       # 食谱 CRUD
-│   ├── foodLogStore.ts      # 饮食记录
-│   ├── activityLogStore.ts  # 活动记录
-│   └── goalStore.ts         # 用户资料 & 每日目标
-├── utils/
-│   └── tdee.ts              # TDEE/BMR 计算 & 宏量分配
-├── components/
-│   ├── CalorieRing.tsx      # 环形卡路里进度 (SVG)
-│   ├── MacroBar.tsx         # 宏量营养素进度条
-│   └── FoodSelector.tsx     # 食谱选择弹窗 (搜索+筛选)
-├── pages/
-│   ├── Dashboard.tsx        # 今日总览
-│   ├── FoodLog.tsx          # 饮食记录
-│   ├── Activity.tsx         # 运动记录
-│   ├── Recipes.tsx          # 食谱管理
-│   └── Settings.tsx         # 个人设置 & 目标
-├── App.tsx                  # 5 Tab 导航
-├── main.tsx                 # 入口
-└── index.css                # Tailwind + 全局样式
-```
+├── components/   Sheet / FoodSelector / ActivitySheet / CoachCard / WeightSpark
+├── data/         140 条内置食谱、13 种运动
+├── db/           Dexie 定义与迁移
+├── dev/          开发用示例数据（?seed=1）
+├── pages/        Dashboard / FoodLog / Trends / Recipes / Settings
+├── stores/       Zustand：食谱、饮食、运动、体重、目标
+├── utils/        tdee / date / backup / stats / suggest
+├── App.tsx       顶部导航 + 手机底部导航
+└── index.css     设计系统（纸白／墨／朱、册页、建议卡、面板）
+\`\`\`
 
-## 数据库表设计
+## 设计来源
 
-### recipes — 食谱表
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| id | number (PK, auto) | |
-| name | string | 食物名称 |
-| mealType | enum | breakfast / lunch / dinner / snack |
-| calories | number | 每份热量 (kcal) |
-| protein | number | 蛋白质 (g) |
-| carbs | number | 碳水 (g) |
-| fat | number | 脂肪 (g) |
-| servingSize | number | 份量数值 |
-| servingUnit | string | 份量单位 (g/ml/个/碗) |
-| isPreset | boolean | 是否内置预设 |
+方向来自「02 日课」：时间栏、点线引导、行内编辑、跨页周报；建议卡来自「03 下一步」：一句判断 + 三样食物 + 一个动作。三方向的对比页与过程记录在 \`design-demos/\`。
 
-### foodLogs — 饮食记录表
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| id | number (PK) | |
-| date | string | YYYY-MM-DD |
-| mealType | enum | 餐段 |
-| recipeId | number | 关联食谱 |
-| recipeName | string | 冗余存储，删除食谱后记录不丢 |
-| servings | number | 份数倍数 |
-| calories/protein/carbs/fat | number | 记录时的快照值 |
+## 后续
 
-### activityLogs — 活动记录表
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| id | number (PK) | |
-| date | string | YYYY-MM-DD |
-| activityType | string | 活动名称 |
-| duration | number | 时长 (分钟) |
-| caloriesBurned | number | 消耗热量 |
-| note | string | 备注 |
-
-### userProfile — 用户资料表 (单条记录)
-| 字段 | 类型 |
-|---|---|
-| height | cm |
-| weight | kg |
-| age | |
-| gender | male / female |
-| activityLevel | 1-5 (久坐→高强度) |
-| goal | lose / maintain / gain |
-
-### dailyTargets — 每日目标表
-| 字段 | 类型 |
-|---|---|
-| date | YYYY-MM-DD |
-| calorieTarget | |
-| proteinTarget | |
-| carbsTarget | |
-| fatTarget | |
-
-## TDEE 计算模型
-
-采用 **Mifflin-St Jeor** 公式：
-
-```
-男性 BMR = 10 × 体重 + 6.25 × 身高 - 5 × 年龄 + 5
-女性 BMR = 10 × 体重 + 6.25 × 身高 - 5 × 年龄 - 161
-
-TDEE = BMR × 活动系数
-```
-
-| 活动水平 | 系数 | 描述 |
-|---|---|---|
-| 1 | 1.2 | 久坐，几乎不运动 |
-| 2 | 1.375 | 轻度，每周 1-2 次 |
-| 3 | 1.55 | 中度，每周 3-5 次 |
-| 4 | 1.725 | 活跃，每周 6-7 次 |
-| 5 | 1.9 | 高强度，每天训练 |
-
-**目标热量调整 & 宏量分配：**
-
-| 目标 | 热量调整 | 蛋白质 | 碳水 | 脂肪 |
-|---|---|---|---|---|
-| 减脂 | TDEE - 500 | 40% | 30% | 30% |
-| 保持 | TDEE | 30% | 40% | 30% |
-| 增肌 | TDEE + 300 | 35% | 35% | 30% |
-
-千卡→克转换：蛋白质/碳水 ÷ 4，脂肪 ÷ 9。
-
-## 运动消耗计算
-
-```
-消耗(kcal) = MET × 体重(kg) × 时长(h)
-```
-
-内置 13 种运动的 MET 参考值（基于 Compendium of Physical Activities）。
-
-## 配色
-
-| 角色 | 色值 | Tailwind |
-|---|---|---|
-| 主色 | #4ADE80 | green-400 |
-| 主色深 | #22C55E | green-500 |
-| 背景 | #F0FDF4 | green-50 |
-| 强调/热量 | #F97316 | orange-500 |
-| 蛋白质 | #60A5FA | blue-400 |
-| 碳水 | #FBBF24 | amber-400 |
-| 脂肪 | #F472B6 | pink-400 |
-
-## 脚本
-
-```bash
-npm install        # 安装依赖 (国内建议 registry.npmmirror.com)
-npm run dev        # 启动开发服务器 → localhost:5173
-npm run build      # 生产构建 → dist/
-```
-
-## 后续计划
-
-- [ ] PWA 完整支持 (Service Worker 离线缓存)
-- [ ] 体重趋势图表
-- [ ] 历史周/月热量统计视图
-- [ ] 数据导出 CSV
-- [ ] Android APK 封装 (Tauri / Capacitor)
+- [ ] 食物数据换成可追溯来源，覆盖日常菜品
+- [ ] 界面里的菜品图（需要图片能力或素材源）
+- [ ] 历史月视图与 CSV 导出
+- [ ] 门户 SSO 对接（cookie 或 token 由服务器侧定）
+- [ ] Android 封装（Tauri / Capacitor）

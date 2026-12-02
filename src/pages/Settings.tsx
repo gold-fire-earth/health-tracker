@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGoalStore } from '../stores/goalStore';
+import { useRecipeStore } from '../stores/recipeStore';
+import { useWeightLogStore } from '../stores/weightLogStore';
 import {
   calcBMR,
   calcTDEE,
@@ -7,9 +9,13 @@ import {
   ACTIVITY_LEVEL_LABELS,
   GOAL_LABELS,
 } from '../utils/tdee';
+import { exportBackup, importBackup } from '../utils/backup';
+import { todayKey } from '../utils/date';
 import type { UserProfile } from '../db/database';
+import { FOOD_DATA } from '../data/foodSources';
 
 const EMPTY: Omit<UserProfile, 'id'> = {
+  displayName: '',
   height: 170,
   weight: 70,
   age: 25,
@@ -20,182 +26,304 @@ const EMPTY: Omit<UserProfile, 'id'> = {
 
 export default function Settings() {
   const profile = useGoalStore((s) => s.profile);
-  const todayTarget = useGoalStore((s) => s.todayTarget);
   const saveProfile = useGoalStore((s) => s.saveProfile);
+  const upsertWeight = useWeightLogStore((s) => s.upsert);
+  const loadRecipes = useRecipeStore((s) => s.load);
 
-  const [form, setForm] = useState(profile ? { ...profile } : { ...EMPTY });
+  const [form, setForm] = useState<Omit<UserProfile, 'id'>>(profile ? { ...profile } : { ...EMPTY });
   const [saved, setSaved] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (profile) setForm({ ...profile });
   }, [profile]);
 
   const computed = profile ? calcMacroTargets(profile) : null;
-  const bmr = profile ? calcBMR(profile) : 0;
-  const tdee = profile ? calcTDEE(profile) : 0;
+  const bmr = profile ? Math.round(calcBMR(profile)) : null;
+  const tdee = profile ? calcTDEE(profile) : null;
 
-  const handleSave = () => {
-    saveProfile(form);
+  const handleSave = async () => {
+    await saveProfile(form);
+    await upsertWeight(todayKey(), form.weight);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    window.setTimeout(() => setSaved(false), 1800);
+  };
+
+  const handleExport = async () => {
+    try {
+      const backup = await exportBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `health-tracker-backup-${todayKey()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setMsg({ ok: true, text: '已导出备份文件。' });
+    } catch {
+      setMsg({ ok: false, text: '导出失败，请重试。' });
+    }
+  };
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!window.confirm('导入会覆盖这台设备上的全部数据，继续吗？')) return;
+    try {
+      const backup = await importBackup(JSON.parse(await file.text()));
+      await Promise.all([loadRecipes()]);
+      setMsg({
+        ok: true,
+        text: `已恢复：${backup.tables.recipes.length} 个食谱、${backup.tables.foodLogs.length} 条饮食、${backup.tables.activityLogs.length} 条运动。`,
+      });
+    } catch (err) {
+      setMsg({ ok: false, text: `导入失败：${err instanceof Error ? err.message : '请检查文件格式'}` });
+    }
   };
 
   return (
-    <div className="p-4 pt-6 max-w-lg mx-auto space-y-4">
-      <h1 className="text-2xl font-bold text-gray-800">个人设置</h1>
-
-      {/* Body Info */}
-      <div className="card space-y-4">
-        <h3 className="font-semibold text-gray-700">身体数据</h3>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-sm text-gray-500 block mb-1">性别</label>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setForm({ ...form, gender: 'male' })}
-                className={`flex-1 py-2 rounded-lg text-sm transition-colors ${
-                  form.gender === 'male' ? 'bg-blue-400 text-white' : 'bg-gray-50 text-gray-500'
-                }`}
-              >
-                男
-              </button>
-              <button
-                onClick={() => setForm({ ...form, gender: 'female' })}
-                className={`flex-1 py-2 rounded-lg text-sm transition-colors ${
-                  form.gender === 'female' ? 'bg-pink-400 text-white' : 'bg-gray-50 text-gray-500'
-                }`}
-              >
-                女
-              </button>
-            </div>
-          </div>
-          <div>
-            <label className="text-sm text-gray-500 block mb-1">年龄</label>
-            <input
-              type="number"
-              value={form.age}
-              onChange={(e) => setForm({ ...form, age: Number(e.target.value) })}
-              className="input-field"
-            />
-          </div>
+    <div className="page-enter">
+      <div className="pagehead">
+        <h1>
+          我
+          <small>身体数据与账号</small>
+        </h1>
+        <div className="meta">
+          门户账号 · 已登录
+          <br />
+          数据存在本机
         </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-sm text-gray-500 block mb-1">身高 (cm)</label>
-            <input
-              type="number"
-              value={form.height}
-              onChange={(e) => setForm({ ...form, height: Number(e.target.value) })}
-              className="input-field"
-            />
-          </div>
-          <div>
-            <label className="text-sm text-gray-500 block mb-1">体重 (kg)</label>
-            <input
-              type="number"
-              value={form.weight}
-              onChange={(e) => setForm({ ...form, weight: Number(e.target.value) })}
-              className="input-field"
-            />
-          </div>
-        </div>
-
-        {/* Activity Level */}
-        <div>
-          <label className="text-sm text-gray-500 block mb-2">活动水平</label>
-          <div className="space-y-1.5">
-            {([1, 2, 3, 4, 5] as const).map((level) => (
-              <button
-                key={level}
-                onClick={() => setForm({ ...form, activityLevel: level })}
-                className={`w-full text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${
-                  form.activityLevel === level
-                    ? 'bg-primary-100 text-primary-700 font-medium'
-                    : 'bg-gray-50 text-gray-500'
-                }`}
-              >
-                {ACTIVITY_LEVEL_LABELS[level]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Goal */}
-        <div>
-          <label className="text-sm text-gray-500 block mb-2">目标</label>
-          <div className="grid grid-cols-3 gap-2">
-            {(['lose', 'maintain', 'gain'] as const).map((goal) => (
-              <button
-                key={goal}
-                onClick={() => setForm({ ...form, goal })}
-                className={`py-2.5 rounded-xl text-sm transition-colors ${
-                  form.goal === goal
-                    ? 'bg-primary-400 text-white font-medium'
-                    : 'bg-gray-50 text-gray-500'
-                }`}
-              >
-                {GOAL_LABELS[goal]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button
-          onClick={handleSave}
-          className={`btn-primary w-full text-center ${saved ? 'bg-green-400' : ''}`}
-        >
-          {saved ? '✓ 已保存' : '保存设置'}
-        </button>
       </div>
 
-      {/* TDEE Display */}
-      {profile && computed && (
-        <div className="card space-y-3">
-          <h3 className="font-semibold text-gray-700">每日能量分析</h3>
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="bg-gray-50 rounded-xl p-3">
-              <p className="text-xs text-gray-400">基础代谢</p>
-              <p className="text-lg font-bold text-gray-700">{bmr}</p>
-              <p className="text-xs text-gray-400">kcal/天</p>
+      <div className="daygrid">
+        <div className="page-col">
+          <section className="section" style={{ marginTop: 0 }}>
+            <div className="section-h">
+              <h2>身体数据</h2>
+              <span className="stamp">用于计算预算</span>
             </div>
-            <div className="bg-gray-50 rounded-xl p-3">
-              <p className="text-xs text-gray-400">TDEE</p>
-              <p className="text-lg font-bold text-gray-700">{tdee}</p>
-              <p className="text-xs text-gray-400">kcal/天</p>
-            </div>
-            <div className="bg-primary-50 rounded-xl p-3">
-              <p className="text-xs text-gray-400">每日目标</p>
-              <p className="text-lg font-bold text-primary-600">{computed.calorieTarget}</p>
-              <p className="text-xs text-gray-400">kcal/天</p>
-            </div>
-          </div>
 
-          <div className="border-t border-gray-100 pt-3">
-            <p className="text-sm text-gray-500 mb-2">宏量营养素目标</p>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="text-center">
-                <p className="text-lg font-bold text-blue-500">{computed.proteinTarget}g</p>
-                <p className="text-xs text-gray-400">蛋白质</p>
+            <div style={{ marginTop: 12 }}>
+              <label className="field-label">昵称（可选）</label>
+              <input
+                className="field"
+                value={form.displayName ?? ''}
+                onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+                placeholder="页头显示的名字"
+              />
+            </div>
+
+            <div className="row" style={{ gap: 18, marginTop: 14, alignItems: 'flex-end' }}>
+              <div style={{ flex: 1 }}>
+                <label className="field-label">性别</label>
+                <div className="seg">
+                  {([
+                    ['male', '男'],
+                    ['female', '女'],
+                  ] as const).map(([v, label]) => (
+                    <button
+                      key={v}
+                      className={form.gender === v ? 'on' : ''}
+                      onClick={() => setForm({ ...form, gender: v })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-amber-500">{computed.carbsTarget}g</p>
-                <p className="text-xs text-gray-400">碳水</p>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-pink-500">{computed.fatTarget}g</p>
-                <p className="text-xs text-gray-400">脂肪</p>
+              <div style={{ width: 90 }}>
+                <label className="field-label">年龄</label>
+                <input
+                  className="field field-num"
+                  type="number"
+                  inputMode="numeric"
+                  value={form.age}
+                  onChange={(e) => setForm({ ...form, age: Number(e.target.value) })}
+                />
               </div>
             </div>
-          </div>
+
+            <div className="row" style={{ gap: 18, marginTop: 14 }}>
+              <div style={{ flex: 1 }}>
+                <label className="field-label">身高（cm）</label>
+                <input
+                  className="field field-num"
+                  type="number"
+                  inputMode="decimal"
+                  value={form.height}
+                  onChange={(e) => setForm({ ...form, height: Number(e.target.value) })}
+                />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label className="field-label">体重（kg）</label>
+                <input
+                  className="field field-num"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.1"
+                  value={form.weight}
+                  onChange={(e) => setForm({ ...form, weight: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+
+            <p className="field-label" style={{ marginTop: 18 }}>活动水平</p>
+            <div>
+              {([1, 2, 3, 4, 5] as const).map((level) => (
+                <button
+                  key={level}
+                  className="entry"
+                  onClick={() => setForm({ ...form, activityLevel: level })}
+                >
+                  <span className="t">0{level}</span>
+                  <span className="name">{ACTIVITY_LEVEL_LABELS[level]}</span>
+                  <i className="leader" />
+                  <span className="kcal">{form.activityLevel === level ? '●' : '○'}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="field-label" style={{ marginTop: 18 }}>目标</p>
+            <div className="seg">
+              {(['lose', 'maintain', 'gain'] as const).map((goal) => (
+                <button
+                  key={goal}
+                  className={form.goal === goal ? 'on' : ''}
+                  onClick={() => setForm({ ...form, goal })}
+                >
+                  {GOAL_LABELS[goal]}
+                </button>
+              ))}
+            </div>
+
+            <button className="btn" style={{ marginTop: 18 }} onClick={handleSave}>
+              {saved ? '已保存' : '保存并重算今日目标'}
+            </button>
+          </section>
+
+          <section className="section">
+            <div className="section-h">
+              <h2>数据</h2>
+              <span className="stamp">本机 + 门户备份</span>
+            </div>
+            <p className="note" style={{ marginTop: 10 }}>
+              数据保存在这台设备的 IndexedDB 里，换设备或清缓存前先导出。导入会整体覆盖，失败会回滚。
+            </p>
+            <div className="row" style={{ gap: 10, marginTop: 12 }}>
+              <button className="btn btn-outline" onClick={handleExport}>
+                导出 JSON
+              </button>
+              <button className="btn btn-outline" onClick={() => fileRef.current?.click()}>
+                导入 JSON
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImport}
+                hidden
+              />
+            </div>
+            {msg && (
+              <p className="note" style={{ color: msg.ok ? 'var(--ink)' : 'var(--seal)', marginTop: 10 }}>
+                {msg.text}
+              </p>
+            )}
+          </section>
         </div>
-      )}
 
-      {/* Info */}
-      <p className="text-center text-xs text-gray-400 pb-4">
-        数据仅存储在你的设备本地 · v1.0
-      </p>
+        <aside className="aside">
+          <div className="panel">
+            <div className="panel-h">
+              <span>账号</span>
+              <b>门户 SSO</b>
+            </div>
+            <p className="note" style={{ margin: 0 }}>
+              登录在 WayneApps 门户完成，这里不设注册和密码。未登录时由门户跳回登录页；登录后直接进入这本日课。
+            </p>
+            <p className="note" style={{ margin: '8px 0 0' }}>
+              当前身份：<b>{profile?.displayName || '本机用户'}</b>
+            </p>
+          </div>
+
+          {computed && (
+            <div className="panel">
+              <div className="panel-h">
+                <span>每日能量</span>
+                <b>{computed.calorieTarget} kcal</b>
+              </div>
+              <div className="stat-row" style={{ border: 0 }}>
+                <div>
+                  <p>基础代谢</p>
+                  <b>{bmr}</b>
+                </div>
+                <div>
+                  <p>TDEE</p>
+                  <b>{tdee}</b>
+                </div>
+                <div>
+                  <p>目标</p>
+                  <b>{computed.calorieTarget}</b>
+                </div>
+              </div>
+              <div style={{ marginTop: 10 }}>
+                {[
+                  ['蛋白', computed.proteinTarget],
+                  ['碳水', computed.carbsTarget],
+                  ['脂肪', computed.fatTarget],
+                ].map(([label, value]) => (
+                  <div className="macro" key={label as string}>
+                    <span className="n">{label}</span>
+                    <i className="leader" />
+                    <b>{value as number} g</b>
+                  </div>
+                ))}
+              </div>
+              <p className="note" style={{ margin: '8px 0 0' }}>
+                Mifflin-St Jeor · {GOAL_LABELS[form.goal]}按 {form.goal === 'lose' ? '−500' : form.goal === 'gain' ? '+300' : '±0'} kcal 调整。
+              </p>
+            </div>
+          )}
+
+          <div className="panel">
+            <div className="panel-h">
+              <span>数据来源</span>
+              <b>双来源</b>
+            </div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {FOOD_DATA.sources.map((source) => (
+                <p className="note" style={{ margin: 0 }} key={source.id}>
+                  <b style={{ color: 'var(--ink)' }}>{source.name}</b>
+                  <br />
+                  {source.dataset} · {source.released} · {source.license}
+                  <br />
+                  {source.usedFor}
+                </p>
+              ))}
+            </div>
+            <p className="note" style={{ margin: '10px 0 0' }}>
+              数据版本 {FOOD_DATA.version}，更新于 {FOOD_DATA.updatedAt}；自建条目不会被覆盖。
+            </p>
+            <a className="linkish" style={{ display: 'inline-block', marginTop: 8 }} href={FOOD_DATA.sources[0].url} target="_blank" rel="noreferrer">
+              fdc.nal.usda.gov
+            </a>
+          </div>
+
+          <div className="panel">
+            <div className="panel-h">
+              <span>关于</span>
+              <b>v2.0</b>
+            </div>
+            <p className="note" style={{ margin: 0 }}>
+              纯前端 PWA：无后端、无账号体系、可离线。安装到主屏后按独立应用打开；从门户进入时沿用门户登录态。
+            </p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
