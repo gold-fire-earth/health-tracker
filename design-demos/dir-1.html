@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>方向一 · 仪表 — Health Tracker 改版</title>
+<style>
+  :root{
+    --board:#0B0E0C;
+    --board-line:rgba(233,240,230,.14);
+    --board-fg:#E9EFE4;
+    --board-muted:#7C877A;
+    --lime:#C9F24D;
+    --app:#0E120E;
+    --panel:#151B14;
+    --panel-2:#1A211A;
+    --line:rgba(233,240,230,.12);
+    --fg:#E9EFE4;
+    --muted:#A6B1A1;
+    --warn:#FF9B52;
+    --sans:"Helvetica Neue","PingFang SC","Hiragino Sans GB",Arial,sans-serif;
+    --mono:"SF Mono","SFNSMono",ui-monospace,Menlo,monospace;
+  }
+  *{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;background:var(--board);color:var(--board-fg);font-family:var(--sans)}
+  body{padding:56px 56px 40px;width:1440px}
+  .masthead{display:grid;grid-template-columns:1fr 460px;gap:40px;align-items:end;border-bottom:1px solid var(--board-line);padding-bottom:26px}
+  .kicker{display:flex;gap:18px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--board-muted);margin-bottom:18px}
+  h1{margin:0;font-size:64px;line-height:1;letter-spacing:-.01em;font-weight:600}
+  h1 em{font-style:normal;color:var(--lime);font-size:22px;letter-spacing:.16em;vertical-align:2px;margin-left:16px;font-family:var(--mono)}
+  .lede{margin:16px 0 0;max-width:640px;font-size:16px;line-height:1.75;color:#B9C2B6}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:0}
+  .meta div{border-left:1px solid var(--board-line);padding-left:12px}
+  .meta dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--board-muted);margin-bottom:4px}
+  .meta dd{margin:0;font-size:13px;line-height:1.5;color:#D3DBD0}
+  .meta dd b{color:var(--lime);font-weight:500}
+
+  /* ==== desktop app window ==== */
+  .window{margin-top:36px;border:1px solid var(--board-line);background:var(--app);border-radius:6px;overflow:hidden;box-shadow:0 40px 90px rgba(0,0,0,.5)}
+  .win-bar{height:38px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line);background:#0A0D0A}
+  .win-bar i{width:8px;height:8px;border:1px solid #3A4338;border-radius:50%;display:block}
+  .win-bar span{margin-left:8px;font:11px/1 var(--mono);letter-spacing:.06em;color:#8D9788}
+  .app{display:grid;grid-template-columns:216px 1fr;min-height:706px}
+  .rail{border-right:1px solid var(--line);padding:22px 18px;display:flex;flex-direction:column;gap:26px;background:#0B0F0B}
+  .brand{font-size:12px;line-height:1.45;letter-spacing:.22em;text-transform:uppercase;color:#E9EFE4}
+  .brand b{display:block;font-weight:600}
+  .brand span{color:var(--lime)}
+  .rail nav{display:flex;flex-direction:column;gap:2px}
+  .rail nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-left:2px solid transparent;color:#98A396;text-decoration:none;font-size:13.5px}
+  .rail nav a.on{border-left-color:var(--lime);background:rgba(201,242,77,.07);color:#F2F6EC}
+  .rail nav a .idx{font:11px/1 var(--mono);color:#8A9486;letter-spacing:.06em}
+  .rail .spacer{flex:1}
+  .account{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+  .avatar{width:30px;height:30px;border-radius:50%;border:1px solid #3A4436;display:grid;place-items:center;font-size:12px;color:#DCE4D5;background:#1B231A}
+  .account p{margin:0;font-size:12px;line-height:1.4}
+  .account p small{display:block;color:#98A292;font-size:11.5px;letter-spacing:.04em}
+
+  .main{padding:20px 26px 22px;display:flex;flex-direction:column;gap:16px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .date{font-size:13px;color:#C7D0C2;letter-spacing:.02em}
+  .date b{font:600 13px/1 var(--mono);color:#EFF4EA;margin-right:10px}
+  .date small{color:#98A292;margin-left:10px;font:11px/1 var(--mono);letter-spacing:.04em}
+  .keycap{display:flex;gap:8px;align-items:center}
+  .keycap kbd{font:11px/1 var(--mono);color:#B7C1B3;border:1px solid #333C30;border-bottom-color:#242C22;border-radius:4px;padding:6px 8px;background:#151A14}
+  .keycap .searchhint{font-size:11px;color:#9AA595;letter-spacing:.06em}
+
+  .cols{display:grid;grid-template-columns:1fr 452px;gap:24px;align-items:start}
+  .budget{border:1px solid var(--line);background:
+      repeating-linear-gradient(90deg,rgba(233,240,230,.05) 0 1px,transparent 1px 24px),
+      repeating-linear-gradient(0deg,rgba(233,240,230,.035) 0 1px,transparent 1px 24px),
+      var(--panel);
+    padding:22px 22px 18px;border-radius:3px}
+  .budget-label{font:11px/1 var(--mono);letter-spacing:.2em;color:#9AA595;text-transform:uppercase;display:flex;justify-content:space-between}
+  .readout{display:flex;align-items:baseline;gap:14px;margin-top:14px}
+  .readout b{font:400 96px/0.9 var(--mono);letter-spacing:-.04em;color:#F4F8EE}
+  .readout span{font-size:13px;color:#9AA495;line-height:1.5}
+  .readout span i{display:block;font-style:normal;color:var(--lime);font:11px/1.6 var(--mono);letter-spacing:.06em}
+  .subread{display:flex;gap:22px;margin-top:14px;font-size:11.5px;color:#A6B1A1;font-family:var(--mono)}
+  .subread b{color:#DCE5D6;font-weight:400}
+
+  .ruler{margin-top:26px;position:relative;height:74px}
+  .ruler .track{position:absolute;left:0;right:0;top:26px;height:10px;background:#20271E;border:1px solid #2C352A}
+  .ruler .fill{position:absolute;left:1px;top:27px;height:8px;width:58.7%;background:var(--lime)}
+  .ruler .credit{position:absolute;left:86.9%;top:24px;height:14px;width:13.1%;background:repeating-linear-gradient(135deg,rgba(201,242,77,.55) 0 2px,transparent 2px 6px);border:1px dashed rgba(201,242,77,.4)}
+  .ruler .mark{position:absolute;top:6px;width:1px;height:20px;background:#556052}
+  .ruler .mark.target{background:#F4F8EE;height:26px;top:2px}
+  .ruler .tick{position:absolute;top:40px;height:6px;width:1px;background:#394235}
+  .ruler .tick.long{height:11px;background:#596454}
+  .ruler .tlabel{position:absolute;top:52px;font:11px/1 var(--mono);color:#98A292;transform:translateX(-50%)}
+  .ruler .flag{position:absolute;top:-4px;transform:translateX(-50%);font:11px/1 var(--mono);letter-spacing:.08em;color:#EEF3E9;background:#20271E;border:1px solid #3B4538;padding:4px 6px;white-space:nowrap}
+  .legend{display:flex;gap:18px;margin-top:6px;font-size:11.5px;color:#9AA595;letter-spacing:.04em}
+  .legend i{display:inline-block;width:10px;height:6px;margin-right:6px;vertical-align:1px}
+
+  .macros{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:13px}
+  .macro{display:grid;grid-template-columns:64px 1fr 96px;gap:14px;align-items:center}
+  .macro .name{font-size:12px;color:#AEB8A9;letter-spacing:.04em}
+  .segments{display:grid;grid-template-columns:repeat(24,1fr);gap:3px}
+  .segments i{height:9px;background:#232B21}
+  .macro .num{text-align:right;font:11.5px/1 var(--mono);color:#DCE5D6}
+  .macro .num small{color:#98A292;font-size:11px}
+  .macro.p1 .segments i.on{background:var(--lime)}
+  .macro.p2 .segments i.on{background:rgba(201,242,77,.62)}
+  .macro.p3 .segments i.on{background:rgba(201,242,77,.34)}
+
+  .panel{border:1px solid var(--line);background:var(--panel-2);border-radius:3px}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font:11px/1 var(--mono);letter-spacing:.18em;color:#9AA595;text-transform:uppercase}
+  .panel-head b{font:400 11px/1 var(--mono);color:#A6B1A1}
+  .log{font-size:12.5px}
+  .log .group{padding:9px 14px 2px;font:11px/1 var(--mono);letter-spacing:.16em;color:#98A292;text-transform:uppercase;display:flex;justify-content:space-between}
+  .log .group b{font-weight:400;color:#98A292}
+  .log .row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;padding:7px 14px;align-items:baseline;color:#C3CDC0;border-bottom:1px solid rgba(233,240,230,.045)}
+  .log .row:hover{background:rgba(201,242,77,.05);cursor:pointer}
+  .log .row .t{font:11.5px/1 var(--mono);color:#8D9888}
+  .log .row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .log .row .n small{color:#98A292;margin-left:7px;font-size:11.5px}
+  .log .row .k{font:11.5px/1 var(--mono);color:#E4EBDF;text-align:right}
+  .log .row .k.minus{color:var(--lime)}
+  .log .total{display:flex;justify-content:space-between;padding:10px 14px;font:11px/1 var(--mono);color:#A6B1A1;letter-spacing:.04em}
+  .log .total b{color:#EDF3E7;font-weight:400}
+  .log .add{margin:0 14px 14px;display:flex;justify-content:space-between;align-items:center;border:1px dashed #3C4638;color:#C9D3C3;padding:10px 12px;font-size:12px;background:transparent}
+  .log .add:hover{border-color:var(--lime);color:var(--lime);cursor:pointer}
+  .log .add kbd{font:11px/1 var(--mono);border:1px solid #394235;border-radius:3px;padding:3px 4px;color:#8E998A}
+
+  .week{margin-top:14px}
+  .bars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:86px;padding:4px 14px 0;position:relative}
+  .bars .goal{position:absolute;left:14px;right:14px;top:11px;border-top:1px dashed #4A5546}
+  .bars .goal span{position:absolute;right:0;top:-14px;font:11px/1 var(--mono);color:#98A292;letter-spacing:.06em;background:#1A211A;padding:0 4px}
+  .bars .b{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+  .bars .b i{display:block;background:#46523F;width:58%;margin:0 auto}
+  .bars .b.today i{background:var(--lime)}
+  .bars .b.over i{background:#6E5A3C}
+  .bars .b em{font:11px/1 var(--mono);color:#8F9A8A;font-style:normal;text-align:center;margin-top:6px}
+  .weekstats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:10px}
+  .weekstats div{padding:10px 14px;border-right:1px solid var(--line)}
+  .weekstats div:last-child{border-right:0}
+  .weekstats p{margin:0;font-size:11px;letter-spacing:.08em;color:#98A292}
+  .weekstats b{font:16px/1.4 var(--mono);color:#E8EFE2;font-weight:400}
+  .weekstats b small{font-size:11px;color:#98A292;font-family:var(--sans)}
+
+  /* ==== phones ==== */
+  .phonestrip{display:flex;gap:38px;margin-top:44px;padding-left:0}
+  .phwrap{--s:.9;width:calc(417px * var(--s));height:auto}
+  .ph{width:417px;height:876px;transform:scale(var(--s));transform-origin:top left;padding:12px;background:#000;border-radius:60px;box-shadow:0 0 0 2px #232B21,0 26px 60px rgba(0,0,0,.55);position:relative}
+  .phlabel{width:calc(417px * var(--s));margin-bottom:14px}
+  .phlabel h3{margin:0;font-size:15px;font-weight:600;letter-spacing:.02em;color:#E9EFE4}
+  .phlabel p{margin:3px 0 0;font-size:12px;line-height:1.5;color:#98A392}
+  .screen{position:relative;width:393px;height:852px;border-radius:48px;overflow:hidden;background:var(--app);color:var(--fg)}
+  .statusbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;font:600 16px/1 var(--sans);z-index:20;pointer-events:none}
+  .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:124px;height:36px;background:#000;border-radius:999px;z-index:30}
+  .homebar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:999px;background:rgba(255,255,255,.45);z-index:20}
+  .scr{position:absolute;top:54px;left:0;right:0;bottom:0;overflow:hidden}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:76px;padding-bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#0C110C;z-index:10}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-decoration:none;color:#A6B1A1;font-size:11px;letter-spacing:.04em}
+  .tabbar a.on{color:var(--lime)}
+  .tabbar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.4}
+
+  .m-head{padding:16px 20px 0;display:flex;justify-content:space-between;align-items:center}
+  .m-head .d{font:11px/1 var(--mono);color:#7C877A;letter-spacing:.08em}
+  .m-head .d b{color:#DDE6D7;font-weight:400}
+  .m-ava{width:28px;height:28px;border-radius:50%;border:1px solid #39432F;display:grid;place-items:center;font-size:11px;color:#D9E2D3;background:#182017}
+
+  .m-budget{padding:18px 20px 0}
+  .m-budget .lb{font:11px/1 var(--mono);letter-spacing:.2em;color:#98A292;text-transform:uppercase;display:flex;justify-content:space-between}
+  .m-budget .big{display:flex;align-items:baseline;gap:8px;margin-top:10px}
+  .m-budget .big b{font:400 66px/0.86 var(--mono);letter-spacing:-.045em;color:#F4F8EE}
+  .m-budget .big span{font-size:11px;color:#A6B1A1;line-height:1.4}
+  .m-budget .big span i{display:block;font-style:normal;font:11px/1.5 var(--mono);color:var(--lime)}
+  .m-scale{margin:16px 20px 0;height:44px;position:relative}
+  .m-scale .track{position:absolute;left:0;right:0;top:14px;height:8px;background:#20271E;border:1px solid #2C352A}
+  .m-scale .fill{position:absolute;left:1px;top:15px;height:6px;width:58.7%;background:var(--lime)}
+  .m-scale .credit{position:absolute;left:86.9%;top:12px;height:12px;width:13.1%;background:repeating-linear-gradient(135deg,rgba(201,242,77,.55) 0 2px,transparent 2px 5px);border:1px dashed rgba(201,242,77,.4)}
+  .m-scale .t{position:absolute;top:26px;font:11px/1 var(--mono);color:#8F9A8A;transform:translateX(-50%)}
+  .m-scale .tk{position:absolute;top:23px;width:1px;height:4px;background:#394235}
+  .m-macros{margin:14px 20px 0;display:grid;gap:10px}
+  .m-macro{display:grid;grid-template-columns:44px 1fr 66px;gap:10px;align-items:center}
+  .m-macro .n{font-size:11px;color:#A7B2A3}
+  .m-macro .sg{display:grid;grid-template-columns:repeat(16,1fr);gap:2px}
+  .m-macro .sg i{height:7px;background:#232B21}
+  .m-macro.p1 .sg i.on{background:var(--lime)}
+  .m-macro.p2 .sg i.on{background:rgba(201,242,77,.62)}
+  .m-macro.p3 .sg i.on{background:rgba(201,242,77,.34)}
+  .m-macro .v{text-align:right;font:11.5px/1 var(--mono);color:#D8E1D2}
+  .m-macro .v small{color:#98A292;font-size:11px}
+
+  .m-list{margin:16px 20px 0;border-top:1px solid var(--line)}
+  .m-group{display:flex;justify-content:space-between;padding:10px 0 4px;font:11px/1 var(--mono);letter-spacing:.16em;color:#98A292;text-transform:uppercase}
+  .m-group b{font-weight:400;color:#A6B1A1}
+  .m-row{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid rgba(233,240,230,.05);font-size:12px;color:#C6D0C2}
+  .m-row .t{font:11px/1.5 var(--mono);color:#8D9888}
+  .m-row .n small{color:#98A292;font-size:11.5px;margin-left:5px}
+  .m-row .k{font:11px/1.5 var(--mono);color:#E2EADB;text-align:right}
+
+  /* record screen */
+  .recsearch{margin:14px 18px 0;display:flex;align-items:center;gap:8px;border:1px solid #333D30;background:#151B14;padding:10px 12px}
+  .recsearch span{width:8px;height:8px;border:1px solid var(--lime);border-radius:50%;display:block;flex:none}
+  .recsearch input{border:0;background:transparent;color:#E9EFE4;font:13px/1 var(--sans);width:100%;outline:none}
+  .recsearch kbd{font:11px/1 var(--mono);color:#99A493;border:1px solid #333D30;padding:3px 4px;border-radius:3px}
+  .chips{display:flex;gap:6px;padding:12px 18px 0;flex-wrap:wrap}
+  .chips a{font-size:11.5px;text-decoration:none;color:#A9B5A4;border:1px solid #333D30;padding:5px 8px}
+  .chips a.on{color:#0E120E;background:var(--lime);border-color:var(--lime)}
+  .rec-cap{padding:16px 18px 6px;font:11px/1 var(--mono);letter-spacing:.16em;color:#98A292;text-transform:uppercase}
+  .rec-item{margin:0 18px;display:grid;grid-template-columns:1fr 54px 22px;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(233,240,230,.06)}
+  .rec-item .n{font-size:13px;color:#DDE5D7}
+  .rec-item .n small{display:block;font:11px/1.6 var(--mono);color:#98A292;letter-spacing:.02em}
+  .rec-item .k{font:11.5px/1 var(--mono);color:#A9B5A4;text-align:right}
+  .rec-item .p{width:22px;height:22px;border:1px solid #3A4436;color:#A9B5A4;display:grid;place-items:center;font-size:13px;line-height:1}
+  .rec-item .p.sel{background:var(--lime);color:#0E120E;border-color:var(--lime)}
+  .recbar{position:absolute;left:0;right:0;bottom:0;border-top:1px solid #333D30;background:#0C110C;padding:14px 18px 18px;display:flex;justify-content:space-between;align-items:center}
+  .recbar p{margin:0;font-size:11px;color:#A6B1A1}
+  .recbar p b{display:block;color:#EDF3E7;font:14px/1.5 var(--mono);font-weight:400}
+  .recbar button{border:0;background:var(--lime);color:#0E120E;font:600 12.5px/1 var(--sans);padding:12px 14px;letter-spacing:.02em}
+
+  /* trends screen */
+  .trend-head{padding:16px 20px 0}
+  .trend-head h2{margin:0;font-size:17px;font-weight:600;color:#EFF4EA;letter-spacing:.01em}
+  .trend-head p{margin:4px 0 0;font:11.5px/1.6 var(--mono);color:#98A292;letter-spacing:.04em}
+  .wchart{margin:16px 20px 0;border:1px solid var(--line);background:#131813;padding:14px 12px 8px}
+  .wchart .cap{display:flex;justify-content:space-between;font:11px/1 var(--mono);color:#98A292;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+  .wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:88px;position:relative}
+  .wbars .goal{position:absolute;left:0;right:0;top:10px;border-top:1px dashed #4A5546}
+  .wbars .b{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+  .wbars .b i{width:64%;background:#3E4A38}
+  .wbars .b.over i{background:#6B573A}
+  .wbars .b.today i{background:var(--lime)}
+  .wbars .b em{font:11px/1 var(--mono);color:#8F9A8A;font-style:normal}
+  .tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin:12px 20px 0;border:1px solid var(--line)}
+  .tstats div{background:#111611;padding:10px}
+  .tstats p{margin:0;font-size:11px;letter-spacing:.08em;color:#98A292}
+  .tstats b{font:15px/1.5 var(--mono);font-weight:400;color:#E8EFE2}
+  .tstats b small{font:11px/1 var(--sans);color:#99A493}
+  .insight{margin:14px 20px 0;display:grid;gap:9px}
+  .insight div{display:grid;grid-template-columns:14px 1fr;gap:8px;font-size:11.5px;line-height:1.6;color:#B9C3B3}
+  .insight i{width:5px;height:5px;background:var(--lime);margin-top:7px;display:block}
+  .footnote{display:flex;justify-content:space-between;gap:24px;margin-top:34px;border-top:1px solid var(--board-line);padding-top:16px;font-size:11.5px;line-height:1.7;color:#98A392}
+  .footnote b{color:#B7C2B3;font-weight:500}
+  @media (max-width:900px){body{width:auto;padding:24px}}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div>
+    <div class="kicker"><span>Health Tracker · 改版方向</span><span>01 / 03</span></div>
+    <h1>仪表<em>INSTRUMENT</em></h1>
+    <p class="lede">把一天当作一台可以读数的仪器：预算、已用、余量各就各位，记录只是往表里填一格。桌面端为主，键盘可用；手机上收成同一套读数。</p>
+  </div>
+  <dl class="meta">
+    <div><dt>来源</dt><dd>深泽直人的「无意识设计」＋ 测量仪器面板的刻度语言</dd></div>
+    <div><dt>借的机制</dt><dd>刻度尺承载预算，数字做主角</dd></div>
+    <div><dt>字体 / 色</dt><dd>系统无衬线 ＋ SF Mono 读数；近黑 <b>#0E120E</b> / 信号绿 <b>#C9F24D</b></dd></div>
+    <div><dt>form 来自</dt><dd>热量预算本来就是一把量尺，一天是一次读数</dd></div>
+  </dl>
+</header>
+
+<!-- ============ desktop ============ -->
+<section class="window" aria-label="仪表方向桌面端">
+  <div class="win-bar"><i></i><i></i><i></i><span>health.wayne-apps.online / 今日</span></div>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand"><b>Health</b><b>Tracker</b><span>读数控制台</span></div>
+      <nav>
+        <a class="on" href="#"><span class="idx">01</span>今日</a>
+        <a href="#"><span class="idx">02</span>记录</a>
+        <a href="#"><span class="idx">03</span>趋势</a>
+        <a href="#"><span class="idx">04</span>食物库</a>
+        <a href="#"><span class="idx">05</span>设置</a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="account">
+        <div class="avatar">林</div>
+        <p>林文<small>门户账号 · 已登录</small></p>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="date"><b>2026-12-01</b>周二<small>第 49 周</small></div>
+        <div class="keycap"><span class="searchhint">搜索食物</span><kbd>⌘ K</kbd><kbd>＋ 记录</kbd></div>
+      </div>
+
+      <div class="cols">
+        <div>
+          <div class="budget">
+            <div class="budget-label"><span>今日预算 · daily budget</span><span>目标 2017 kcal</span></div>
+            <div class="readout">
+              <b>958</b>
+              <span>kcal<br>还可摄入<i>含运动抵扣 +303</i></span>
+            </div>
+            <div class="subread"><span>已摄入 <b>1362</b></span><span>运动 <b>−303</b></span><span>预算 <b>2320</b></span><span>蛋白差 <b>106 g</b></span></div>
+
+            <div class="ruler" aria-label="预算刻度尺">
+              <div class="track"></div>
+              <div class="fill"></div>
+              <div class="credit"></div>
+              <div class="mark target" style="left:86.9%"></div>
+              <div class="flag" style="left:86.9%">目标 2017</div>
+              <div class="mark" style="left:58.7%"></div>
+              <div class="tick long" style="left:0"></div><div class="tlabel" style="left:0;transform:none">0</div>
+              <div class="tick" style="left:21.5%"></div>
+              <div class="tick long" style="left:43.1%"></div><div class="tlabel" style="left:43.1%">1000</div>
+              <div class="tick" style="left:64.7%"></div>
+              <div class="tick long" style="left:86.9%"></div>
+              <div class="tick" style="left:100%"></div><div class="tlabel" style="left:100%">2320</div>
+            </div>
+            <div class="legend"><span><i style="background:#C9F24D"></i>已摄入 1362</span><span><i style="background:#2A3228"></i>余量 655</span><span><i style="background:repeating-linear-gradient(135deg,rgba(201,242,77,.55) 0 2px,transparent 2px 5px)"></i>运动抵扣 303</span></div>
+
+            <div class="macros">
+              <div class="macro p1"><div class="name">蛋白质</div>
+                <div class="segments"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="num">96 <small>/ 202 g</small></div></div>
+              <div class="macro p2"><div class="name">碳水</div>
+                <div class="segments"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+                <div class="num">148 <small>/ 151 g</small></div></div>
+              <div class="macro p3"><div class="name">脂肪</div>
+                <div class="segments"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="num">44 <small>/ 67 g</small></div></div>
+            </div>
+          </div>
+
+          <div class="panel week">
+            <div class="panel-head"><span>本周 · week 49</span><b>目标 2017 / 天</b></div>
+            <div class="bars">
+              <div class="goal"><span>2017</span></div>
+              <div class="b"><i style="height:72px"></i><em>一</em></div>
+              <div class="b over"><i style="height:82px"></i><em>二</em></div>
+              <div class="b"><i style="height:76px"></i><em>三</em></div>
+              <div class="b"><i style="height:65px"></i><em>四</em></div>
+              <div class="b"><i style="height:78px"></i><em>五</em></div>
+              <div class="b over"><i style="height:86px"></i><em>六</em></div>
+              <div class="b today"><i style="height:52px"></i><em>今</em></div>
+            </div>
+            <div class="weekstats">
+              <div><p>7 日均值</p><b>1889 <small>kcal</small></b></div>
+              <div><p>目标内天数</p><b>5 <small>/ 7</small></b></div>
+              <div><p>体重</p><b>68.4 <small>−0.3 kg</small></b></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel log">
+            <div class="panel-head"><span>今日记录 · log</span><b>10 条</b></div>
+            <div class="group"><span>早餐 08:12</span><b>494</b></div>
+            <div class="row"><span class="t">08:12</span><span class="n">燕麦粥<small>250 g</small></span><span class="k">175</span></div>
+            <div class="row"><span class="t">08:12</span><span class="n">水煮蛋<small>2 个</small></span><span class="k">156</span></div>
+            <div class="row"><span class="t">08:12</span><span class="n">纯牛奶<small>250 ml</small></span><span class="k">163</span></div>
+            <div class="group"><span>午餐 12:36</span><b>620</b></div>
+            <div class="row"><span class="t">12:36</span><span class="n">白米饭<small>200 g</small></span><span class="k">174</span></div>
+            <div class="row"><span class="t">12:36</span><span class="n">鸡胸肉<small>150 g</small></span><span class="k">200</span></div>
+            <div class="row"><span class="t">12:36</span><span class="n">西兰花<small>200 g</small></span><span class="k">68</span></div>
+            <div class="row"><span class="t">12:36</span><span class="n">番茄炒蛋<small>200 g</small></span><span class="k">178</span></div>
+            <div class="group"><span>加餐 15:40</span><b>248</b></div>
+            <div class="row"><span class="t">15:40</span><span class="n">酸奶<small>200 g</small></span><span class="k">144</span></div>
+            <div class="row"><span class="t">15:40</span><span class="n">苹果<small>1 个</small></span><span class="k">104</span></div>
+            <div class="group"><span>运动 19:05</span><b>303</b></div>
+            <div class="row"><span class="t">19:05</span><span class="n">跑步<small>8.3 MET · 32 分钟</small></span><span class="k minus">−303</span></div>
+            <div class="total"><span>合计</span><span>摄入 <b>1362</b> · 消耗 <b>303</b></span></div>
+            <div class="add"><span>＋ 继续记录</span><kbd>N</kbd></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ phones ============ -->
+<section class="phonestrip">
+  <div class="phwrap" style="--s:1">
+    <div class="phlabel"><h3>今日 · 手机端</h3><p>同一套读数收窄到一列；刻度尺和宏量条保留比例感</p></div>
+    <div class="ph"><div class="screen">
+      <div class="island"></div>
+      <div class="statusbar"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="4.8" width="3" height="6.2" rx="1"/><rect x="9.2" y="2.4" width="3" height="8.6" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.9a6.4 6.4 0 0 1 8.8 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.75" y="0.75" width="21.5" height="10.5" rx="3" stroke="currentColor" stroke-opacity=".55"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M24 4v4" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>
+      </span></div>
+      <div class="scr">
+        <div class="m-head"><div class="d"><b>12-01</b> 周二 · 第 49 周</div><div class="m-ava">林</div></div>
+        <div class="m-budget">
+          <div class="lb"><span>今日预算</span><span>目标 2017</span></div>
+          <div class="big"><b>958</b><span>kcal<br>还可摄入<i>+303 运动</i></span></div>
+        </div>
+        <div class="m-scale">
+          <div class="track"></div><div class="fill"></div><div class="credit"></div>
+          <div class="tk" style="left:0"></div><div class="t" style="left:0;transform:none">0</div>
+          <div class="tk" style="left:25%"></div><div class="tk" style="left:50%"></div><div class="t" style="left:50%">1160</div>
+          <div class="tk" style="left:75%"></div>
+          <div class="tk" style="left:86.9%;background:#F4F8EE"></div><div class="t" style="left:86.9%">2017</div>
+          <div class="tk" style="left:100%"></div><div class="t" style="left:100%">2320</div>
+        </div>
+        <div class="m-macros">
+          <div class="m-macro p1"><div class="n">蛋白</div><div class="sg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="v">96 <small>/202g</small></div></div>
+          <div class="m-macro p2"><div class="n">碳水</div><div class="sg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="v">148 <small>/151g</small></div></div>
+          <div class="m-macro p3"><div class="n">脂肪</div><div class="sg"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="v">44 <small>/67g</small></div></div>
+        </div>
+        <div class="m-list">
+          <div class="m-group"><span>早餐 · 08:12</span><b>494</b></div>
+          <div class="m-row"><span class="t">08:12</span><span class="n">燕麦粥<small>250 g</small></span><span class="k">175</span></div>
+          <div class="m-row"><span class="t">08:12</span><span class="n">水煮蛋<small>2 个</small></span><span class="k">156</span></div>
+          <div class="m-row"><span class="t">08:12</span><span class="n">纯牛奶<small>250 ml</small></span><span class="k">163</span></div>
+          <div class="m-group"><span>午餐 · 12:36</span><b>620</b></div>
+          <div class="m-row"><span class="t">12:36</span><span class="n">鸡胸肉<small>150 g</small></span><span class="k">200</span></div>
+          <div class="m-row"><span class="t">12:36</span><span class="n">白米饭<small>200 g</small></span><span class="k">174</span></div>
+          <div class="m-group"><span>加餐 · 15:40</span><b>248</b></div>
+          <div class="m-row"><span class="t">15:40</span><span class="n">酸奶<small>200 g</small></span><span class="k">144</span></div>
+          <div class="m-row"><span class="t">15:40</span><span class="n">苹果<small>1 个</small></span><span class="k">104</span></div>
+        </div>
+        <nav class="tabbar">
+          <a class="on" href="#"><svg viewBox="0 0 20 20"><rect x="2.5" y="2.5" width="15" height="15" rx="1.5"/><path d="M2.5 8.5h15M8.5 8.5v9"/></svg>今日</a>
+          <a href="#"><svg viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8"/></svg>记录</a>
+          <a href="#"><svg viewBox="0 0 20 20"><path d="M3 14l4.5-5 3 3L17 5"/><path d="M3 17h14"/></svg>趋势</a>
+          <a href="#"><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2"/><path d="M4 17c0-3.3 2.7-5 6-5s6 1.7 6 5"/></svg>我</a>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </div>
+
+  <div class="phwrap" style="--s:1">
+    <div class="phlabel"><h3>记录 · 搜索批量加</h3><p>搜索即结果，多选后一次入餐；份量在收纳栏里改</p></div>
+    <div class="ph"><div class="screen">
+      <div class="island"></div>
+      <div class="statusbar"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="4.8" width="3" height="6.2" rx="1"/><rect x="9.2" y="2.4" width="3" height="8.6" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.9a6.4 6.4 0 0 1 8.8 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.75" y="0.75" width="21.5" height="10.5" rx="3" stroke="currentColor" stroke-opacity=".55"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M24 4v4" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>
+      </span></div>
+      <div class="scr">
+        <div class="m-head"><div class="d">记录 · <b>958</b> 千卡待分配</div><div class="m-ava">林</div></div>
+        <div class="recsearch"><span></span><input value="鸡胸" readonly aria-label="搜索食物"><kbd>⌘K</kbd></div>
+        <div class="chips"><a class="on" href="#">全部</a><a href="#">肉类蛋白</a><a href="#">主食</a><a href="#">蔬菜</a><a href="#">常吃</a></div>
+        <div class="rec-cap">搜索结果 · 5 项</div>
+        <div class="rec-item"><div class="n">鸡胸肉<small>100 g · P31 C0 F1.5</small></div><div class="k">133</div><div class="p sel">✓</div></div>
+        <div class="rec-item"><div class="n">鸡蛋炒<small>2 个 · P13 C1.5 F15</small></div><div class="k">199</div><div class="p"></div></div>
+        <div class="rec-item"><div class="n">虾仁<small>100 g · P21 C0.2 F0.8</small></div><div class="k">99</div><div class="p sel">✓</div></div>
+        <div class="rec-item"><div class="n">豆腐<small>150 g · P12 C3 F6</small></div><div class="k">114</div><div class="p"></div></div>
+        <div class="rec-cap">最近记录</div>
+        <div class="rec-item"><div class="n">白米饭<small>200 g · 昨天 12:36</small></div><div class="k">174</div><div class="p"></div></div>
+        <div class="rec-item"><div class="n">西兰花<small>200 g · 昨天 12:36</small></div><div class="k">68</div><div class="p"></div></div>
+        <div class="recbar"><p>已选 2 项 · 份量 1.5<small style="color:#98A292;display:block;font:11px/1.6 var(--mono)">合计 350 kcal · 蛋白 78 g</small></p><button>加入晚餐</button></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </div>
+
+  <div class="phwrap" style="--s:1">
+    <div class="phlabel"><h3>趋势 · 周视图</h3><p>七天柱状 + 目标线，体重和达标率并排；数字不做装饰</p></div>
+    <div class="ph"><div class="screen">
+      <div class="island"></div>
+      <div class="statusbar"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="4.8" width="3" height="6.2" rx="1"/><rect x="9.2" y="2.4" width="3" height="8.6" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.9a6.4 6.4 0 0 1 8.8 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.75" y="0.75" width="21.5" height="10.5" rx="3" stroke="currentColor" stroke-opacity=".55"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M24 4v4" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>
+      </span></div>
+      <div class="scr">
+        <div class="trend-head"><h2>趋势</h2><p>2026-11-25 → 2026-12-01 · 第 49 周</p></div>
+        <div class="wchart">
+          <div class="cap"><span>每日摄入</span><span>目标 2017</span></div>
+          <div class="wbars">
+            <div class="goal"></div>
+            <div class="b"><i style="height:72px"></i><em>25</em></div>
+            <div class="b over"><i style="height:82px"></i><em>26</em></div>
+            <div class="b"><i style="height:76px"></i><em>27</em></div>
+            <div class="b"><i style="height:65px"></i><em>28</em></div>
+            <div class="b"><i style="height:78px"></i><em>29</em></div>
+            <div class="b over"><i style="height:86px"></i><em>30</em></div>
+            <div class="b today"><i style="height:52px"></i><em>今</em></div>
+          </div>
+        </div>
+        <div class="tstats">
+          <div><p>7 日均值</p><b>1889<small> kcal</small></b></div>
+          <div><p>目标内</p><b>5<small> / 7 天</small></b></div>
+          <div><p>体重</p><b>68.4<small> −0.3</small></b></div>
+        </div>
+        <div class="wchart">
+          <div class="cap"><span>体重 · 7 日</span><span>−0.8 kg</span></div>
+          <svg viewBox="0 0 320 76" width="100%" height="76" fill="none" aria-label="体重趋势">
+            <path d="M12 26 L64 22 L116 34 L168 30 L220 44 L272 52 L308 58" stroke="#C9F24D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 26 L64 22 L116 34 L168 30 L220 44 L272 52 L308 58 L308 84 L12 84 Z" fill="rgba(201,242,77,.07)"/>
+            <circle cx="308" cy="58" r="3.2" fill="#C9F24D"/>
+            <path d="M8 70h304" stroke="rgba(233,240,230,.1)"/>
+            <text x="12" y="12" fill="#98A292" font-family="SF Mono" font-size="9">69.2</text>
+            <text x="286" y="12" fill="#98A292" font-family="SF Mono" font-size="9">68.4</text>
+          </svg>
+        </div>
+        <div class="insight">
+          <div><i></i><span>蛋白质 7 天达标 2 天，平均缺口 62 g——主要在晚餐。</span></div>
+          <div><i></i><span>运动 4 次，共 212 分钟；跑步占 61%。</span></div>
+        </div>
+        <nav class="tabbar">
+          <a href="#"><svg viewBox="0 0 20 20"><rect x="2.5" y="2.5" width="15" height="15" rx="1.5"/><path d="M2.5 8.5h15M8.5 8.5v9"/></svg>今日</a>
+          <a href="#"><svg viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8"/></svg>记录</a>
+          <a class="on" href="#"><svg viewBox="0 0 20 20"><path d="M3 14l4.5-5 3 3L17 5"/><path d="M3 17h14"/></svg>趋势</a>
+          <a href="#"><svg viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2"/><path d="M4 17c0-3.3 2.7-5 6-5s6 1.7 6 5"/></svg>我</a>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </div>
+</section>
+
+<footer class="footnote">
+  <span><b>借了什么：</b>测量仪器的刻度与读数层级（不是仪表盘的圆环）。数字用等宽、对齐到基线，颜色只给「当前读数」。</span>
+  <span><b>没做的：</b>菜品图未接入——不拿占位块顶替；账号与数据归属由 WayneApps 门户统一登录，本方向只做已登录态。</span>
+</footer>
+</body>
+</html>

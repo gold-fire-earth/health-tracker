@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>方向二 · 日课 — Health Tracker 改版</title>
+<style>
+  :root{
+    --paper:#F3F1EA;--ink:#1A1A18;--soft:#545848;--rule:#D8D4C7;--seal:#A6382C;
+    --app:#FCFBF7;--app-rule:#E6E2D6;--app-soft:#6C7066;
+    --serif:"Songti SC","Source Han Serif SC",Georgia,serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",ui-monospace,Menlo,monospace;
+  }
+  *{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+  body{width:1440px;padding:56px 56px 40px}
+  .masthead{display:grid;grid-template-columns:1fr 470px;gap:40px;align-items:end;border-bottom:1px solid var(--ink);padding-bottom:22px}
+  .kicker{display:flex;gap:18px;font-size:11px;letter-spacing:.18em;color:var(--soft);margin-bottom:16px;font-family:var(--mono)}
+  h1{margin:0;font-family:var(--serif);font-size:72px;line-height:.95;font-weight:600;letter-spacing:.02em}
+  h1 em{font-style:normal;font-family:var(--mono);font-size:18px;letter-spacing:.22em;color:var(--seal);vertical-align:18px;margin-left:18px}
+  .lede{margin:16px 0 0;max-width:620px;font-size:16px;line-height:1.8;color:#3D403A}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;margin:0}
+  .meta div{border-left:1px solid var(--rule);padding-left:12px}
+  .meta dt{font-size:11px;letter-spacing:.1em;color:var(--soft);margin-bottom:4px;font-family:var(--mono)}
+  .meta dd{margin:0;font-size:13px;line-height:1.6;color:#34372F}
+  .meta dd b{color:var(--seal);font-weight:500}
+
+  .stage1{position:relative;height:1000px;margin-top:36px}
+  .flow{position:absolute;inset:0;pointer-events:none}
+  .flowlbl{position:absolute;writing-mode:vertical-rl;font-size:12px;letter-spacing:.2em;color:#555A4C}
+  .ph{position:absolute;top:0;left:0}
+  .ph .cap{margin-bottom:14px}
+  .ph .cap h3{margin:0;display:flex;align-items:baseline;gap:9px;font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.01em}
+  .ph .cap .step{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--seal);border-bottom:1px solid rgba(166,56,44,.35);padding-bottom:1px}
+  .ph .cap p{margin:4px 0 0;font-size:12.5px;line-height:1.55;color:var(--soft)}
+  .frame{position:relative;width:417px;height:876px;padding:12px;background:#101112;border-radius:60px;box-shadow:0 0 0 2px #2A2A28,0 26px 60px rgba(26,26,24,.22);transform-origin:top left}
+  .screen{position:relative;width:393px;height:852px;border-radius:48px;overflow:hidden;background:var(--app);color:var(--ink)}
+  .statusbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;font:600 16px/1 var(--sans);z-index:20;pointer-events:none}
+  .island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:124px;height:36px;background:#000;border-radius:999px;z-index:30}
+  .homebar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:140px;height:5px;border-radius:999px;background:rgba(0,0,0,.32);z-index:20}
+  .scr{position:absolute;top:54px;left:0;right:0;bottom:0;overflow:hidden}
+
+  /* ledger app (mobile) */
+  .d-head{padding:14px 22px 12px;border-bottom:1px solid var(--app-rule);display:flex;align-items:flex-end;justify-content:space-between}
+  .d-head h2{margin:0;font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.1}
+  .d-head h2 small{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--app-soft);margin-left:8px;letter-spacing:.02em}
+  .d-head .who{width:30px;height:30px;border:1px solid #C9C4B4;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:13px;color:#54584E}
+  .strip{display:flex;gap:14px;padding:10px 22px;border-bottom:1px solid var(--app-rule);font-family:var(--mono);font-size:11px;letter-spacing:.02em;color:var(--app-soft);background:#FAF8F1}
+  .strip b{font-weight:400;color:#23251F}
+  .strip .seal{margin-left:auto;color:var(--seal);border:1px solid rgba(166,56,44,.4);padding:1px 5px;font-size:11px;letter-spacing:.06em}
+  .page{padding:2px 22px 0}
+  .meal{padding:16px 0 0}
+  .meal-h{display:flex;align-items:baseline;gap:10px;padding-bottom:7px;border-bottom:1px solid var(--ink)}
+  .meal-h h3{margin:0;font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.03em}
+  .meal-h span{font-family:var(--mono);font-size:11px;color:var(--app-soft);letter-spacing:.04em}
+  .meal-h b{margin-left:auto;font-family:var(--mono);font-weight:400;font-size:11.5px;color:#23251F}
+  .e{display:flex;align-items:baseline;padding:7px 0 7px 0;border-bottom:1px solid rgba(230,226,214,.85);font-size:13.5px}
+  .e .t{width:42px;flex:none;font-family:var(--mono);font-size:11px;color:#6E7266;letter-spacing:-.02em}
+  .e .n{color:#1F211C}
+  .e .n em{font-style:normal;color:#6A6E61;font-size:11.5px;margin-left:6px}
+  .e .lead{flex:1;border-bottom:1px dotted #C9C4B4;margin:0 8px;transform:translateY(-4px)}
+  .e .k{font-family:var(--mono);font-size:12px;color:#23251F}
+  .e .k.minus{color:var(--seal)}
+  .e.edit{display:block;padding:10px 0;background:#FBF7EC;border-bottom:1px solid #E5DFCB}
+  .e.edit .row1{display:flex;align-items:baseline;padding:0 2px}
+  .e.edit .row1 .t{width:42px}
+  .e.edit .row1 .n{font-weight:500}
+  .e.edit .row1 .k{margin-left:auto}
+  .stepper{display:flex;align-items:center;gap:0;margin:9px 0 0 42px;width:148px;border:1px solid #D5CFBD;background:#fff}
+  .stepper a{width:34px;height:30px;display:grid;place-items:center;text-decoration:none;color:#3A3D34;font-size:15px}
+  .stepper .v{flex:1;text-align:center;font-family:var(--mono);font-size:12px;border-left:1px solid #E4DFCE;border-right:1px solid #E4DFCE;height:30px;line-height:30px}
+  .micro{margin:8px 0 0 42px;font-family:var(--mono);font-size:11px;color:#666A5E;letter-spacing:.02em}
+  .note{margin:9px 0 0 42px;font-size:11.5px;color:#6E7266;border-bottom:1px dashed #CFC9B7;padding-bottom:3px;display:flex;gap:6px}
+  .note b{font-weight:400;color:#33362D}
+  .addline{margin-top:8px;display:flex;align-items:center;gap:8px;color:#63675B;font-size:12px;text-decoration:none;padding:6px 0}
+  .addline i{width:14px;height:14px;border:1px solid #B9B4A3;display:grid;place-items:center;font-size:11px;line-height:1;font-style:normal;color:#6C7066}
+  .empty{display:flex;align-items:center;gap:10px;border:1px dashed #CFC9B7;padding:12px;margin-top:10px;color:#63675B;font-size:12.5px}
+  .empty b{font-weight:400;color:#3B3E35}
+  .dayfoot{margin-top:14px;border-top:1px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);padding-top:8px}
+  .dayfoot div{border-right:1px solid var(--app-rule);padding-right:8px}
+  .dayfoot div:last-child{border:0;text-align:right}
+  .dayfoot p{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:#6E7266}
+  .dayfoot b{font-family:var(--mono);font-size:14px;font-weight:400;color:#23251F}
+  .acct{margin:12px 0 0;font-size:11px;color:#63675B;font-family:var(--mono);letter-spacing:.02em}
+  .tab{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--app-rule);height:70px;padding-bottom:14px;background:var(--app)}
+  .tab a{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#6E7266;font-size:11.5px;letter-spacing:.06em;border-top:1px solid transparent;margin-top:-1px}
+  .tab a.on{color:#1A1C17;border-top-color:#1A1C17;font-weight:600}
+  .toast{position:absolute;left:18px;right:18px;bottom:86px;background:#22241E;color:#F4F2E7;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;font-size:12px;box-shadow:0 8px 24px rgba(26,26,24,.25);z-index:15}
+  .toast b{font-weight:400;color:#F4F2E7}
+  .toast a{color:#E9C98E;text-decoration:none;border-bottom:1px solid rgba(233,201,142,.6);font-size:11.5px}
+
+  /* weekly spread */
+  .spread-wrap{margin-top:40px}
+  .spread-cap{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+  .spread-cap h3{margin:0;font-family:var(--serif);font-size:20px;font-weight:600}
+  .spread-cap p{margin:0;font-size:12.5px;color:var(--soft)}
+  .spread{position:relative;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);background:var(--app);box-shadow:0 18px 44px rgba(26,26,24,.08)}
+  .spread:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:64px;transform:translateX(-50%);background:linear-gradient(90deg,rgba(26,26,24,0),rgba(26,26,24,.07) 46%,rgba(26,26,24,.1) 50%,rgba(26,26,24,.05) 54%,rgba(26,26,24,0));pointer-events:none}
+  .p{padding:30px 40px 26px 44px}
+  .p + .p{padding:30px 44px 26px 40px}
+  .p-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:10px}
+  .p-head h4{margin:0;font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:.02em}
+  .p-head span{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--soft)}
+  .wk{width:100%;border-collapse:collapse;margin-top:18px;font-family:var(--mono);font-size:12px}
+  .wk th{font-family:var(--sans);font-weight:400;font-size:11px;color:var(--soft);text-align:right;padding:0 0 8px;letter-spacing:.04em}
+  .wk th:first-child{text-align:left}
+  .wk td{padding:9px 0;border-bottom:1px solid #ECE8DC;text-align:right;color:#2B2D26}
+  .wk td:first-child{text-align:left;font-family:var(--sans);font-size:12px;color:#3E4138}
+  .wk tr.over td{color:var(--seal)}
+  .wk tr.over td:first-child:after{content:" · 超";color:var(--seal);font-size:11px}
+  .wk tr.today td{font-weight:600}
+  .wk tr.today td:first-child:after{content:" · 今天";font-size:11px;color:var(--soft);font-weight:400}
+  .wk-legend{margin-top:12px;font-size:11px;color:var(--soft);letter-spacing:.02em;display:flex;justify-content:space-between}
+  .seal{width:66px;height:66px;border:2px solid var(--seal);color:var(--seal);display:grid;place-items:center;font-family:var(--serif);font-size:15px;line-height:1.15;text-align:center;transform:rotate(-3deg);margin:6px 0 0 auto}
+  .read{margin:18px 0 0;font-family:var(--serif);font-size:15px;line-height:1.95;color:#2A2C25}
+  .read em{font-style:normal;background:linear-gradient(transparent 62%,rgba(166,56,44,.16) 62%,rgba(166,56,44,.16) 92%,transparent 92%)}
+  .statline{display:flex;gap:26px;margin-top:16px;border-top:1px solid var(--app-rule);padding-top:10px}
+  .statline div p{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--soft)}
+  .statline div b{font-family:var(--serif);font-size:19px;font-weight:600}
+  .pfoot{display:flex;justify-content:space-between;margin-top:22px;padding-top:10px;border-top:1px solid var(--app-rule);font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:#6E7266}
+  .footnote{display:flex;justify-content:space-between;gap:30px;margin-top:36px;border-top:1px solid var(--rule);padding-top:14px;font-size:12px;line-height:1.75;color:var(--soft)}
+  .footnote b{color:#2B2D26;font-weight:500}
+  @media (max-width:900px){body{width:auto;padding:24px}}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div>
+    <div class="kicker"><span>Health Tracker · 改版方向</span><span>02 / 03</span></div>
+    <h1>日课<em>DAYBOOK</em></h1>
+    <p class="lede">一天就是一页：时间在左栏，吃下什么、动了多久按顺序写下来。不跳页、不弹窗，改动就发生在这一行里。</p>
+  </div>
+  <dl class="meta">
+    <div><dt>来源</dt><dd>吕敬人书籍设计的版心、页边与册页结构</dd></div>
+    <div><dt>借的机制</dt><dd>时间纵栏 ＋ 点线引导；一周是跨页</dd></div>
+    <div><dt>字体 / 色</dt><dd>宋体做正文与数字，黑体做标签；纸白 <b>#FCFBF7</b> / 墨 <b>#1A1A18</b> / 朱 <b>#A6382C</b></dd></div>
+    <div><dt>form 来自</dt><dd>记录这件事本来就是「写下来」，时间是它的骨架</dd></div>
+  </dl>
+</header>
+
+<section class="stage1" aria-label="日课方向手机流程">
+
+  <div class="ph" style="left:0;top:0;transform:scale(.92)">
+    <div class="cap"><h3><span class="step">01</span>08:12 · 早饭</h3><p>时间纵栏起头，一顿饭是一段；点线把份量和热量接到一起</p></div>
+    <div class="frame"><div class="screen">
+      <div class="island"></div>
+      <div class="statusbar"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="4.8" width="3" height="6.2" rx="1"/><rect x="9.2" y="2.4" width="3" height="8.6" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.9a6.4 6.4 0 0 1 8.8 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.75" y="0.75" width="21.5" height="10.5" rx="3" stroke="currentColor" stroke-opacity=".55"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M24 4v4" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>
+      </span></div>
+      <div class="scr" style="display:flex;flex-direction:column">
+        <div class="d-head"><h2>12 月 1 日<small>周二</small></h2><div class="who">林</div></div>
+        <div class="strip"><span>摄入 <b>1362</b></span><span>消耗 <b>303</b></span><span>余 <b>958</b></span><span class="seal">达标中</span></div>
+        <div class="page">
+          <div class="meal">
+            <div class="meal-h"><h3>早餐</h3><span>08:12</span><b>494 kcal</b></div>
+            <div class="e"><span class="t">08:12</span><span class="n">燕麦粥<em>250 g</em></span><i class="lead"></i><span class="k">175</span></div>
+            <div class="e"><span class="t"></span><span class="n">水煮蛋<em>2 个</em></span><i class="lead"></i><span class="k">156</span></div>
+            <div class="e"><span class="t"></span><span class="n">纯牛奶<em>250 ml</em></span><i class="lead"></i><span class="k">163</span></div>
+            <a class="addline" href="#"><i>＋</i>再记一条</a>
+          </div>
+          <div class="meal">
+            <div class="meal-h"><h3>午餐</h3><span>12:36</span><b>620 kcal</b></div>
+            <div class="e"><span class="t">12:36</span><span class="n">白米饭<em>200 g</em></span><i class="lead"></i><span class="k">174</span></div>
+            <div class="e"><span class="t"></span><span class="n">鸡胸肉<em>150 g</em></span><i class="lead"></i><span class="k">200</span></div>
+            <div class="e"><span class="t"></span><span class="n">西兰花<em>200 g</em></span><i class="lead"></i><span class="k">68</span></div>
+            <div class="e"><span class="t"></span><span class="n">番茄炒蛋<em>200 g</em></span><i class="lead"></i><span class="k">178</span></div>
+          </div>
+          <div class="meal">
+            <div class="meal-h"><h3>加餐</h3><span>15:40</span><b>248 kcal</b></div>
+            <div class="e"><span class="t">15:40</span><span class="n">酸奶<em>200 g</em></span><i class="lead"></i><span class="k">144</span></div>
+            <div class="e"><span class="t"></span><span class="n">苹果<em>1 个</em></span><i class="lead"></i><span class="k">104</span></div>
+          </div>
+          <div class="meal">
+            <div class="meal-h"><h3>晚餐</h3><span>还没写</span><b>—</b></div>
+            <div class="empty"><b>＋ 记一餐</b>　或者晚点再说</div>
+          </div>
+        </div>
+        <div style="flex:1"></div>
+        <div class="tab"><a class="on" href="#">今日</a><a href="#">记录</a><a href="#">趋势</a><a href="#">我</a></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </div>
+
+  <div class="ph" style="left:470px;top:60px;transform:scale(.92)">
+    <div class="cap"><h3><span class="step">02</span>12:36 · 改份量</h3><p>行内展开步进器与宏量预览，底部给一次可撤销的确认</p></div>
+    <div class="frame"><div class="screen">
+      <div class="island"></div>
+      <div class="statusbar"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="4.8" width="3" height="6.2" rx="1"/><rect x="9.2" y="2.4" width="3" height="8.6" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.9a6.4 6.4 0 0 1 8.8 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.75" y="0.75" width="21.5" height="10.5" rx="3" stroke="currentColor" stroke-opacity=".55"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M24 4v4" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>
+      </span></div>
+      <div class="scr" style="display:flex;flex-direction:column">
+        <div class="d-head"><h2>12 月 1 日<small>周二</small></h2><div class="who">林</div></div>
+        <div class="strip"><span>午餐 <b>620</b></span><span>已写 <b>4</b> 条</span><span class="seal">正在改</span></div>
+        <div class="page">
+          <div class="meal">
+            <div class="meal-h"><h3>午餐</h3><span>12:36</span><b>620 kcal</b></div>
+            <div class="e"><span class="t">12:36</span><span class="n">白米饭<em>200 g</em></span><i class="lead"></i><span class="k">174</span></div>
+            <div class="e edit">
+              <div class="row1"><span class="t">12:36</span><span class="n">鸡胸肉</span><span class="k">266 kcal</span></div>
+              <div class="stepper"><a href="#">−</a><span class="v">2.0 份</span><a href="#">＋</a></div>
+              <div class="micro">蛋白 62 g · 碳水 0 g · 脂肪 3 g</div>
+              <div class="note"><b>备注</b>训练后补蛋白</div>
+            </div>
+            <div class="e"><span class="t"></span><span class="n">西兰花<em>200 g</em></span><i class="lead"></i><span class="k">68</span></div>
+            <div class="e"><span class="t"></span><span class="n">番茄炒蛋<em>200 g</em></span><i class="lead"></i><span class="k">178</span></div>
+            <a class="addline" href="#"><i>＋</i>加一条到午餐</a>
+            <p class="acct" style="margin-top:6px">改动只作用于这一条，其他行不动</p>
+          </div>
+          <div class="meal">
+            <div class="meal-h"><h3>下午</h3><span>15:40</span><b>248 kcal</b></div>
+            <div class="e"><span class="t">15:40</span><span class="n">酸奶<em>200 g</em></span><i class="lead"></i><span class="k">144</span></div>
+            <div class="e"><span class="t"></span><span class="n">苹果<em>1 个</em></span><i class="lead"></i><span class="k">104</span></div>
+          </div>
+        </div>
+        <div style="flex:1"></div>
+        <div class="toast"><span><b>已改为 2 份</b> · 午餐 620 → 686 kcal</span><a href="#">撤销</a></div>
+        <div class="tab"><a class="on" href="#">今日</a><a href="#">记录</a><a href="#">趋势</a><a href="#">我</a></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </div>
+
+  <div class="ph" style="left:940px;top:120px;transform:scale(.92)">
+    <div class="cap"><h3><span class="step">03</span>21:40 · 收口</h3><p>晚餐空位留着，体重和日结排在最后，一天到这里写完</p></div>
+    <div class="frame"><div class="screen">
+      <div class="island"></div>
+      <div class="statusbar"><span>9:41</span><span style="display:flex;gap:6px;align-items:center">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.6" y="4.8" width="3" height="6.2" rx="1"/><rect x="9.2" y="2.4" width="3" height="8.6" rx="1"/><rect x="13.8" y="0" width="3" height="11" rx="1"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 4.2a10 10 0 0 1 14 0"/><path d="M3.6 6.9a6.4 6.4 0 0 1 8.8 0"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.75" y="0.75" width="21.5" height="10.5" rx="3" stroke="currentColor" stroke-opacity=".55"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M24 4v4" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></svg>
+      </span></div>
+      <div class="scr" style="display:flex;flex-direction:column">
+        <div class="d-head"><h2>12 月 1 日<small>周二</small></h2><div class="who">林</div></div>
+        <div class="strip"><span>摄入 <b>1362</b></span><span>消耗 <b>303</b></span><span>余 <b>958</b></span><span class="seal">达标中</span></div>
+        <div class="page">
+          <div class="meal">
+            <div class="meal-h"><h3>晚餐</h3><span>还没写</span><b>—</b></div>
+            <div class="empty"><b>＋ 记一餐</b>　鸡胸、虾仁、西兰花都还够</div>
+          </div>
+          <div class="meal">
+            <div class="meal-h"><h3>运动</h3><span>19:05</span><b>−303 kcal</b></div>
+            <div class="e"><span class="t">19:05</span><span class="n">跑步<em>8.3 MET · 32 分钟</em></span><i class="lead"></i><span class="k minus">−303</span></div>
+          </div>
+          <div class="meal">
+            <div class="meal-h"><h3>体重</h3><span>今早 07:20</span><b>68.4 kg</b></div>
+            <div class="e"><span class="t">07:20</span><span class="n">比上周<em>−0.8 kg</em></span><i class="lead"></i><span class="k">改</span></div>
+          </div>
+          <div class="meal">
+            <div class="meal-h"><h3>日结</h3><span>12-01</span><b>完成</b></div>
+            <div class="dayfoot">
+              <div><p>摄入</p><b>1362</b></div>
+              <div><p>消耗</p><b>303</b></div>
+              <div><p>余量</p><b>958</b></div>
+            </div>
+            <div class="acct">连续记录 6 天 · 本月 23 天</div>
+            <div class="acct" style="margin-top:4px">数据随门户账号保存 · 本机离线可用 · 导出 JSON</div>
+          </div>
+        </div>
+        <div style="flex:1"></div>
+        <div class="tab"><a class="on" href="#">今日</a><a href="#">记录</a><a href="#">趋势</a><a href="#">我</a></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="spread-wrap">
+  <div class="spread-cap"><h3>周报 · 一张跨页</h3><p>左页是滚动七天的账，右页写这一周读到了什么</p></div>
+  <div class="spread">
+    <div class="p">
+      <div class="p-head"><h4>近七天</h4><span>11.25 — 12.01</span></div>
+      <table class="wk">
+        <thead><tr><th>日期</th><th>摄入</th><th>运动</th><th>体重</th></tr></thead>
+        <tbody>
+          <tr><td>三 11.25</td><td>1870</td><td>40′</td><td>69.2</td></tr>
+          <tr class="over"><td>四 11.26</td><td>2130</td><td>—</td><td>69.0</td></tr>
+          <tr><td>五 11.27</td><td>1980</td><td>25′</td><td>68.9</td></tr>
+          <tr><td>六 11.28</td><td>1690</td><td>50′</td><td>69.0</td></tr>
+          <tr><td>日 11.29</td><td>2040</td><td>30′</td><td>68.8</td></tr>
+          <tr class="over"><td>一 11.30</td><td>2260</td><td>65′</td><td>68.7</td></tr>
+          <tr class="today"><td>二 12.01</td><td>1362</td><td>32′</td><td>68.4</td></tr>
+        </tbody>
+      </table>
+      <div class="wk-legend"><span>目标 2017 kcal / 天</span><span>运动合计 242 分钟</span></div>
+      <div class="pfoot"><span>HEALTH TRACKER · 周报</span><span>P. 49</span></div>
+    </div>
+    <div class="p">
+      <div class="p-head"><h4>本周读到这里</h4><span>近 7 天 · 5 天在目标内</span></div>
+      <p class="read">七天里五天在目标内。两次超标都出现在外食——周二晚上和周六中午，各多出约 <em>200 kcal</em>。平均摄入 1889，比目标低 128；体重从 69.2 到 68.4，速度落在每周 0.5–1 kg 的合理区间里。</p>
+      <div class="statline">
+        <div><p>平均摄入</p><b>1889</b></div>
+        <div><p>蛋白质达标</p><b>2 / 7</b></div>
+        <div><p>体重变化</p><b>−0.8</b></div>
+        <div class="seal" style="margin-left:auto">达标<br>5 / 7</div>
+      </div>
+      <svg viewBox="0 0 520 96" width="100%" height="96" fill="none" aria-label="体重曲线">
+        <path d="M8 30 L86 24 L164 40 L242 34 L320 52 L398 62 L462 70" stroke="#A6382C" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="462" cy="70" r="3" fill="#A6382C"/>
+        <path d="M8 86h454" stroke="#D8D4C7"/>
+        <text x="8" y="14" font-family="SF Mono" font-size="9" fill="#6E7266">69.2</text>
+        <text x="432" y="14" font-family="SF Mono" font-size="9" fill="#6E7266">68.4</text>
+      </svg>
+      <div class="pfoot"><span>数据随门户账号保存 · 可导出 JSON</span><span>P. 50</span></div>
+    </div>
+  </div>
+</section>
+
+<footer class="footnote">
+  <span><b>借了什么：</b>书籍的版心与页边关系——时间缩进成一栏，重量用点线对齐；一周做成左右跨页，而不是又一组卡片。纸色、朱印只用在「超标」与「达标」两处。</span>
+  <span><b>没做的：</b>不做弹窗式记录；菜品图未接入；账号只做已登录态，跳转由门户负责。</span>
+</footer>
+</body>
+</html>
