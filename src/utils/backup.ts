@@ -35,7 +35,7 @@ export async function exportBackup(): Promise<BackupFile> {
 }
 
 /** 校验备份文件结构，避免导入损坏文件时清空本地数据。 */
-function validateBackup(raw: unknown): BackupFile {
+export function validateBackup(raw: unknown): BackupFile {
   if (!raw || typeof raw !== 'object') {
     throw new Error('不是有效的备份文件');
   }
@@ -73,7 +73,7 @@ function validateBackup(raw: unknown): BackupFile {
 }
 
 /**
- * 导入备份：在单个事务内清空并重建 5 张表。
+ * 导入备份：在单个事务内清空并重建 6 张表。
  * 任一步失败都会整体回滚，不会出现半导入状态。
  */
 export async function importBackup(raw: unknown): Promise<BackupFile> {

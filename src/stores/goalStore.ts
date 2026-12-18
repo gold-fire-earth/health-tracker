@@ -38,7 +38,10 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
     const profile = profiles[0] || null;
     const today = todayKey();
     const targets = await db.dailyTargets.where('date').equals(today).toArray();
-    const todayTarget = targets[0] || null;
+    let todayTarget = targets[0] || null;
+    if (!todayTarget && profile) {
+      todayTarget = await upsertTodayTarget(profile);
+    }
     set({ profile, todayTarget, loading: false });
   },
 

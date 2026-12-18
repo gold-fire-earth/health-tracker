@@ -263,7 +263,7 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
             onAdd={addSuggestion}
             onShuffle={() => setShuffle((v) => v + 1)}
             actionLabel={`加入${MEAL_LABEL[meal]}`}
-            onOpenLog={() => onGoTo('log')}
+            onOpenLog={() => onGoTo('me')}
           />
 
           <div className="qa-row">
@@ -491,7 +491,6 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
         <FoodSelector
           mealType={meal}
           recentRecipeIds={logs.map((l) => l.recipeId).filter((id) => id > 0)}
-          onSelect={(r) => addOne(r, meal)}
           onSelectOnline={addOnline}
           onSelectBatch={(list) => Promise.all(list.map((r) => addOne(r, meal)))}
           onClose={() => setFoodOpen(false)}

@@ -16,7 +16,6 @@ export interface OnlineResult {
 interface Props {
   mealType: Recipe['mealType'];
   recentRecipeIds: number[];
-  onSelect: (recipe: Recipe) => void;
   onSelectOnline: (result: OnlineResult) => void;
   onSelectBatch: (recipes: Recipe[]) => void;
   onClose: () => void;
@@ -43,14 +42,18 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
   const timerRef = useRef<number | undefined>(undefined);
 
   const filtered = useMemo(() => {
-    let list = recipes.filter((r) => r.mealType === mealType || mealType === 'snack');
+    const q = search.trim().toLowerCase();
+    let list: Recipe[];
     if (category === 'recent') {
       list = recipes.filter((r) => recentRecipeIds.includes(r.id!));
     } else if (category !== 'all') {
-      list = list.filter((r) => r.category === category);
+      list = recipes.filter((r) => r.category === category);
+    } else if (q) {
+      list = recipes;
+    } else {
+      list = recipes.filter((r) => r.mealType === mealType || mealType === 'snack');
     }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
+    if (q) {
       list = list.filter((r) => r.name.toLowerCase().includes(q));
     } else if (category !== 'recent') {
       list = [...list].sort((a, b) => {

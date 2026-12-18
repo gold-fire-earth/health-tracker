@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useGoalStore } from '../stores/goalStore';
 import { useRecipeStore } from '../stores/recipeStore';
 import { useWeightLogStore } from '../stores/weightLogStore';
+import { useFoodLogStore } from '../stores/foodLogStore';
+import { useActivityLogStore } from '../stores/activityLogStore';
 import {
   calcBMR,
   calcTDEE,
@@ -27,8 +29,12 @@ const EMPTY: Omit<UserProfile, 'id'> = {
 export default function Settings() {
   const profile = useGoalStore((s) => s.profile);
   const saveProfile = useGoalStore((s) => s.saveProfile);
+  const loadGoals = useGoalStore((s) => s.load);
   const upsertWeight = useWeightLogStore((s) => s.upsert);
+  const loadWeights = useWeightLogStore((s) => s.load);
   const loadRecipes = useRecipeStore((s) => s.load);
+  const loadFoodByDate = useFoodLogStore((s) => s.loadByDate);
+  const loadActivityByDate = useActivityLogStore((s) => s.loadByDate);
 
   const [form, setForm] = useState<Omit<UserProfile, 'id'>>(profile ? { ...profile } : { ...EMPTY });
   const [saved, setSaved] = useState(false);
@@ -75,7 +81,14 @@ export default function Settings() {
     if (!window.confirm('导入会覆盖这台设备上的全部数据，继续吗？')) return;
     try {
       const backup = await importBackup(JSON.parse(await file.text()));
-      await Promise.all([loadRecipes()]);
+      const today = todayKey();
+      await Promise.all([
+        loadRecipes(),
+        loadGoals(),
+        loadWeights(),
+        loadFoodByDate(today),
+        loadActivityByDate(today),
+      ]);
       setMsg({
         ok: true,
         text: `已恢复：${backup.tables.recipes.length} 个食谱、${backup.tables.foodLogs.length} 条饮食、${backup.tables.activityLogs.length} 条运动。`,
@@ -284,7 +297,7 @@ export default function Settings() {
                 ))}
               </div>
               <p className="note" style={{ margin: '8px 0 0' }}>
-                Mifflin-St Jeor · {GOAL_LABELS[form.goal]}按 {form.goal === 'lose' ? '−500' : form.goal === 'gain' ? '+300' : '±0'} kcal 调整。
+                Mifflin-St Jeor · {GOAL_LABELS[form.goal]}按 {form.goal === 'lose' ? '−500' : form.goal === 'gain' ? '+300' : '±0'} kcal 调整；蛋白按体重 1.6–2.0 g/kg 计算，脂肪 30%，其余为碳水。
               </p>
             </div>
           )}

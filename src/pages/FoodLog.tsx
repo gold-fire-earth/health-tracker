@@ -55,12 +55,14 @@ export default function FoodLogPage() {
   const updateServings = useFoodLogStore((s) => s.updateServings);
   const activities = useActivityLogStore((s) => s.logs);
   const loadActivity = useActivityLogStore((s) => s.loadByDate);
+  const addActivity = useActivityLogStore((s) => s.add);
   const removeActivity = useActivityLogStore((s) => s.remove);
   const weightLogs = useWeightLogStore((s) => s.logs);
   const loadWeights = useWeightLogStore((s) => s.load);
   const saveWeight = useWeightLogStore((s) => s.upsert);
   const profile = useGoalStore((s) => s.profile);
   const todayTarget = useGoalStore((s) => s.todayTarget);
+  const updateWeight = useGoalStore((s) => s.updateWeight);
   const dayTarget = useMemo(() => {
     if (todayTarget && todayTarget.date === date) return todayTarget;
     if (profile) return { date, ...calcMacroTargets(profile) };
@@ -98,8 +100,8 @@ export default function FoodLogPage() {
   }, [date, weightLogs]);
 
   useEffect(() => {
-    if (!toast?.undo) return;
-    const t = window.setTimeout(() => setToast(null), 6000);
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), toast.undo ? 6000 : 3000);
     return () => window.clearTimeout(t);
   }, [toast]);
 
@@ -134,20 +136,6 @@ export default function FoodLogPage() {
 
   const isToday = date === today;
 
-  const addRecipe = async (recipe: Recipe, meal: Recipe['mealType']) => {
-    await addLog({
-      date,
-      mealType: meal,
-      recipeId: recipe.id!,
-      recipeName: recipe.name,
-      servings: 1,
-      calories: recipe.calories,
-      protein: recipe.protein,
-      carbs: recipe.carbs,
-      fat: recipe.fat,
-    });
-    setToast({ text: `已加入 ${recipe.name}` });
-  };
 
   const addBatch = async (list: Recipe[], meal: Recipe['mealType']) => {
     for (const recipe of list) {
@@ -203,7 +191,11 @@ export default function FoodLogPage() {
   const saveWeightNow = async () => {
     const w = Number(weightInput);
     if (!w || w <= 0 || w > 500) return;
-    await saveWeight(date, w);
+    if (isToday) {
+      await Promise.all([saveWeight(date, w), updateWeight(w)]);
+    } else {
+      await saveWeight(date, w);
+    }
     setToast({ text: `体重已记为 ${w} kg` });
   };
 
@@ -355,7 +347,17 @@ export default function FoodLogPage() {
                     style={{ marginLeft: 8 }}
                     onClick={() => {
                       removeActivity(a.id!);
-                      setToast({ text: `已删除 ${a.activityType}` });
+                      setToast({
+                        text: `已删除 ${a.activityType}`,
+                        undo: () =>
+                          addActivity({
+                            date: a.date,
+                            activityType: a.activityType,
+                            duration: a.duration,
+                            caloriesBurned: a.caloriesBurned,
+                            note: a.note,
+                          }),
+                      });
                     }}
                   >
                     删除
@@ -436,7 +438,6 @@ export default function FoodLogPage() {
         <FoodSelector
           mealType={selectorMeal}
           recentRecipeIds={recentIds}
-          onSelect={(r) => addRecipe(r, selectorMeal)}
           onSelectOnline={(r) => addOnline(r, selectorMeal)}
           onSelectBatch={(list) => addBatch(list, selectorMeal)}
           onClose={() => setSelectorMeal(null)}

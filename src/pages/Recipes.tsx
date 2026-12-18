@@ -143,7 +143,7 @@ export default function Recipes() {
           <span className="stamp">{list.length} 项</span>
           <span className="sum">按名称排序</span>
         </div>
-        {list.slice(0, 120).map((r) => (
+        {list.map((r) => (
           <button className="entry" key={r.id} onClick={() => openEdit(r)}>
             <span className="t">{r.servingSize}{r.servingUnit}</span>
             <span className="name">

@@ -14,11 +14,16 @@ const GOAL_ADJUSTMENTS: Record<string, number> = {
   gain: 300,
 };
 
-const MACRO_RATIOS: Record<string, { protein: number; carbs: number; fat: number }> = {
-  lose:    { protein: 0.40, carbs: 0.30, fat: 0.30 },
-  maintain:{ protein: 0.30, carbs: 0.40, fat: 0.30 },
-  gain:    { protein: 0.35, carbs: 0.35, fat: 0.30 },
+/** 按体重（g/kg）设定每日蛋白目标，避免高热量预算下按比例算出过高蛋白。 */
+const PROTEIN_G_PER_KG: Record<UserProfile['goal'], number> = {
+  lose: 2.0,
+  maintain: 1.6,
+  gain: 1.8,
 };
+
+const FAT_CALORIE_RATIO = 0.30;
+const MAX_PROTEIN_CALORIE_RATIO = 0.35;
+const MIN_CALORIE_TARGET = 1200;
 
 export function calcBMR(p: UserProfile): number {
   if (p.gender === 'male') {
@@ -32,17 +37,22 @@ export function calcTDEE(p: UserProfile): number {
 }
 
 export function calcCalorieTarget(p: UserProfile): number {
-  return calcTDEE(p) + GOAL_ADJUSTMENTS[p.goal];
+  return Math.max(MIN_CALORIE_TARGET, calcTDEE(p) + GOAL_ADJUSTMENTS[p.goal]);
 }
 
 export function calcMacroTargets(p: UserProfile) {
   const calories = calcCalorieTarget(p);
-  const ratio = MACRO_RATIOS[p.goal];
+  const rawProtein = Math.round(p.weight * PROTEIN_G_PER_KG[p.goal]);
+  const maxProtein = Math.round((calories * MAX_PROTEIN_CALORIE_RATIO) / 4);
+  const proteinTarget = Math.min(rawProtein, maxProtein);
+  const fatTarget = Math.round((calories * FAT_CALORIE_RATIO) / 9);
+  const remainingCalories = Math.max(0, calories - proteinTarget * 4 - fatTarget * 9);
+  const carbsTarget = Math.round(remainingCalories / 4);
   return {
     calorieTarget: calories,
-    proteinTarget: Math.round((calories * ratio.protein) / 4),
-    carbsTarget: Math.round((calories * ratio.carbs) / 4),
-    fatTarget: Math.round((calories * ratio.fat) / 9),
+    proteinTarget,
+    carbsTarget,
+    fatTarget,
   };
 }
 
