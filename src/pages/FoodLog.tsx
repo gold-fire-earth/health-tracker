@@ -70,10 +70,16 @@ export default function FoodLogPage() {
   }, [todayTarget, profile, date]);
   const recipes = useRecipeStore((s) => s.recipes);
   const [recentIds, setRecentIds] = useState<number[]>([]);
+  const [yesterdayLogs, setYesterdayLogs] = useState<FoodLog[]>([]);
 
   useEffect(() => {
     loadByDate(date);
     loadActivity(date);
+    db.foodLogs
+      .where('date')
+      .equals(addDays(date, -1))
+      .toArray()
+      .then(setYesterdayLogs);
   }, [date]);
 
   useEffect(() => {
@@ -111,6 +117,12 @@ export default function FoodLogPage() {
     Object.values(map).forEach((arr) => arr.sort((a, b) => a.createdAt - b.createdAt));
     return map;
   }, [logs]);
+
+  const yesterdayGrouped = useMemo(() => {
+    const map: Record<string, FoodLog[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
+    yesterdayLogs.forEach((l) => map[l.mealType].push(l));
+    return map;
+  }, [yesterdayLogs]);
 
   const totals = useMemo(() => {
     const food = logs.reduce(
@@ -152,6 +164,25 @@ export default function FoodLogPage() {
       });
     }
     setToast({ text: `已加入 ${list.length} 项到${MEALS.find((m) => m.key === meal)?.label}` });
+  };
+
+  const copyYesterdayMeal = async (meal: Recipe['mealType']) => {
+    const source = yesterdayGrouped[meal];
+    if (!source || source.length === 0) return;
+    for (const item of source) {
+      await addLog({
+        date,
+        mealType: meal,
+        recipeId: item.recipeId,
+        recipeName: item.recipeName,
+        servings: item.servings,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        fat: item.fat,
+      });
+    }
+    setToast({ text: `已复制昨日${MEALS.find((m) => m.key === meal)?.label}（${source.length} 项）` });
   };
 
   const addOnline = async (result: OnlineResult, meal: Recipe['mealType']) => {
@@ -315,9 +346,20 @@ export default function FoodLogPage() {
                   </div>
                 ))}
 
-                <button className="addline" onClick={() => setSelectorMeal(m.key)}>
-                  <i>＋</i>记一条到{m.label}
-                </button>
+                <div className="row" style={{ alignItems: 'center', gap: 14 }}>
+                  <button className="addline" style={{ flex: 1 }} onClick={() => setSelectorMeal(m.key)}>
+                    <i>＋</i>记一条到{m.label}
+                  </button>
+                  {yesterdayGrouped[m.key].length > 0 && (
+                    <button
+                      className="linkish"
+                      style={{ whiteSpace: 'nowrap', marginTop: 9 }}
+                      onClick={() => copyYesterdayMeal(m.key)}
+                    >
+                      复制昨日（{yesterdayGrouped[m.key].length} 项）
+                    </button>
+                  )}
+                </div>
               </section>
             );
           })}

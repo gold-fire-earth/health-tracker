@@ -12,6 +12,7 @@ import {
   GOAL_LABELS,
 } from '../utils/tdee';
 import { exportBackup, importBackup } from '../utils/backup';
+import { exportCsvFile } from '../utils/csv';
 import { todayKey } from '../utils/date';
 import type { UserProfile } from '../db/database';
 import { FOOD_DATA } from '../data/foodSources';
@@ -71,6 +72,15 @@ export default function Settings() {
       setMsg({ ok: true, text: '已导出备份文件。' });
     } catch {
       setMsg({ ok: false, text: '导出失败，请重试。' });
+    }
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      await exportCsvFile();
+      setMsg({ ok: true, text: '已导出 CSV 日志文件。' });
+    } catch {
+      setMsg({ ok: false, text: 'CSV 导出失败，请重试。' });
     }
   };
 
@@ -229,6 +239,9 @@ export default function Settings() {
             <div className="row" style={{ gap: 10, marginTop: 12 }}>
               <button className="btn btn-outline" onClick={handleExport}>
                 导出 JSON
+              </button>
+              <button className="btn btn-outline" onClick={handleExportCsv}>
+                导出 CSV
               </button>
               <button className="btn btn-outline" onClick={() => fileRef.current?.click()}>
                 导入 JSON

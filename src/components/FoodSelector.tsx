@@ -32,13 +32,14 @@ const ALL_CATEGORIES = Object.keys(CATEGORY_NAMES) as Category[];
 
 export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSelectBatch, onClose }: Props) {
   const recipes = useRecipeStore((s) => s.recipes);
+  const addRecipeToLibrary = useRecipeStore((s) => s.add);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category | 'all' | 'recent'>('all');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [online, setOnline] = useState<OnlineResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
-  const [custom, setCustom] = useState({ name: '', calories: '', protein: '' });
+  const [custom, setCustom] = useState({ name: '', calories: '', protein: '', saveToLibrary: true });
   const timerRef = useRef<number | undefined>(undefined);
 
   const filtered = useMemo(() => {
@@ -131,17 +132,49 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
     { kcal: 0, protein: 0 },
   );
 
-  const addCustom = () => {
-    const kcal = Number(custom.calories);
-    if (!custom.name.trim() || !kcal) return;
-    onSelectOnline({
-      name: custom.name.trim(),
-      calories: Math.round(kcal),
-      protein: Number(custom.protein) || 0,
-      carbs: 0,
-      fat: 0,
-    });
-    setCustom({ name: '', calories: '', protein: '' });
+  const addCustom = async () => {
+    const name = custom.name.trim();
+    const kcal = Math.round(Number(custom.calories));
+    if (!name || !kcal) return;
+    const protein = Number(custom.protein) || 0;
+    if (custom.saveToLibrary) {
+      const id = await addRecipeToLibrary({
+        name,
+        mealType,
+        category: 'home-cooking',
+        calories: kcal,
+        protein,
+        carbs: 0,
+        fat: 0,
+        servingSize: 1,
+        servingUnit: '份',
+        isPreset: false,
+      });
+      onSelectBatch([
+        {
+          id,
+          name,
+          mealType,
+          category: 'home-cooking',
+          calories: kcal,
+          protein,
+          carbs: 0,
+          fat: 0,
+          servingSize: 1,
+          servingUnit: '份',
+          isPreset: false,
+        },
+      ]);
+    } else {
+      onSelectOnline({
+        name,
+        calories: kcal,
+        protein,
+        carbs: 0,
+        fat: 0,
+      });
+    }
+    setCustom({ name: '', calories: '', protein: '', saveToLibrary: true });
     setShowCustom(false);
   };
 
@@ -216,9 +249,19 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
               />
             </div>
           </div>
-          <button className="btn btn-sm" style={{ marginTop: 10 }} onClick={addCustom}>
-            加入这一餐
-          </button>
+          <div className="row" style={{ marginTop: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+            <label className="note" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={custom.saveToLibrary}
+                onChange={(e) => setCustom({ ...custom, saveToLibrary: e.target.checked })}
+              />
+              同时存入食物库
+            </label>
+            <button className="btn btn-sm" onClick={addCustom}>
+              加入这一餐
+            </button>
+          </div>
         </div>
       )}
 

@@ -353,5 +353,185 @@
     "zh": "虾仁",
     "en": "Crustaceans, shrimp, raw",
     "cat": "meat"
+  },
+  "172408": {
+    "zh": "鸭肉",
+    "en": "Duck, domesticated, meat and skin, raw",
+    "cat": "meat"
+  },
+  "167853": {
+    "zh": "猪排骨",
+    "en": "Pork, fresh, spareribs, separable lean and fat, raw",
+    "cat": "meat"
+  },
+  "168607": {
+    "zh": "牛腩",
+    "en": "Beef, brisket, whole, separable lean only, raw",
+    "cat": "meat"
+  },
+  "172390": {
+    "zh": "鸡翅",
+    "en": "Chicken, broilers or fryers, wing, meat and skin, raw",
+    "cat": "meat"
+  },
+  "174258": {
+    "zh": "粉丝（干）",
+    "en": "Noodles, chinese, cellophane (mung beans), dehydrated",
+    "cat": "staple"
+  },
+  "169711": {
+    "zh": "熟糯米",
+    "en": "Rice, white, glutinous, cooked",
+    "cat": "staple"
+  },
+  "168871": {
+    "zh": "熟小米",
+    "en": "Millet, cooked",
+    "cat": "staple"
+  },
+  "174529": {
+    "zh": "蚝油",
+    "en": "Sauce, oyster, ready-to-serve",
+    "cat": "packaged"
+  },
+  "171016": {
+    "zh": "香油",
+    "en": "Oil, sesame, salad or cooking",
+    "cat": "packaged"
+  },
+  "172459": {
+    "zh": "花生酱",
+    "en": "Peanut butter, smooth",
+    "cat": "packaged"
+  },
+  "170173": {
+    "zh": "椰浆",
+    "en": "Nuts, coconut milk, canned",
+    "cat": "beverage"
+  },
+  "171890": {
+    "zh": "黑咖啡",
+    "en": "Beverages, coffee, brewed",
+    "cat": "beverage"
+  },
+  "173227": {
+    "zh": "茶汤",
+    "en": "Beverages, tea, black, brewed",
+    "cat": "beverage"
+  },
+  "168411": {
+    "zh": "毛豆",
+    "en": "Edamame, frozen, prepared",
+    "cat": "vegetable"
+  },
+  "169242": {
+    "zh": "香菇",
+    "en": "Mushrooms, shiitake, raw",
+    "cat": "vegetable"
+  },
+  "170390": {
+    "zh": "小油菜",
+    "en": "Cabbage, chinese (pak-choi), raw",
+    "cat": "vegetable"
+  },
+  "169988": {
+    "zh": "芹菜",
+    "en": "Celery, raw",
+    "cat": "vegetable"
+  },
+  "168451": {
+    "zh": "白萝卜",
+    "en": "Radishes, oriental, raw",
+    "cat": "vegetable"
+  },
+  "169250": {
+    "zh": "莲藕",
+    "en": "Lotus root, raw",
+    "cat": "vegetable"
+  },
+  "169210": {
+    "zh": "竹笋",
+    "en": "Bamboo shoots, raw",
+    "cat": "vegetable"
+  },
+  "168448": {
+    "zh": "南瓜",
+    "en": "Pumpkin, raw",
+    "cat": "staple"
+  },
+  "170071": {
+    "zh": "山药",
+    "en": "Yam, raw",
+    "cat": "staple"
+  },
+  "169957": {
+    "zh": "绿豆芽",
+    "en": "Mung beans, sprouted, raw",
+    "cat": "vegetable"
+  },
+  "171705": {
+    "zh": "牛油果",
+    "en": "Avocados, raw",
+    "cat": "fruit"
+  },
+  "168457": {
+    "zh": "海带",
+    "en": "Seaweed, kelp, raw",
+    "cat": "vegetable"
+  },
+  "171955": {
+    "zh": "鳕鱼",
+    "en": "Fish, cod, Atlantic, raw",
+    "cat": "meat"
+  },
+  "174223": {
+    "zh": "鱿鱼",
+    "en": "Mollusks, squid, raw",
+    "cat": "meat"
+  },
+  "168372": {
+    "zh": "猪肉馅",
+    "en": "Pork, ground, 84% lean / 16% fat, raw",
+    "cat": "meat"
+  },
+  "171796": {
+    "zh": "牛肉馅",
+    "en": "Beef, ground, 85% lean / 15% fat, raw",
+    "cat": "meat"
+  },
+  "169698": {
+    "zh": "玉米淀粉",
+    "en": "Cornstarch",
+    "cat": "packaged"
+  },
+  "172237": {
+    "zh": "米醋",
+    "en": "Vinegar, distilled",
+    "cat": "packaged"
+  },
+  "170106": {
+    "zh": "辣椒",
+    "en": "Peppers, hot chili, red, raw",
+    "cat": "vegetable"
+  },
+  "170005": {
+    "zh": "小葱",
+    "en": "Onions, spring or scallions, raw",
+    "cat": "vegetable"
+  },
+  "169231": {
+    "zh": "生姜",
+    "en": "Ginger root, raw",
+    "cat": "vegetable"
+  },
+  "172449": {
+    "zh": "嫩豆腐",
+    "en": "Tofu, soft",
+    "cat": "meat"
+  },
+  "170069": {
+    "zh": "冬瓜",
+    "en": "Waxgourd, raw",
+    "cat": "vegetable"
   }
 }

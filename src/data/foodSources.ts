@@ -1,6 +1,6 @@
 export const FOOD_DATA = {
-  "version": 3,
-  "updatedAt": "2026-12-02",
+  "version": 4,
+  "updatedAt": "2026-12-18",
   "sources": [
     {
       "id": "usda",

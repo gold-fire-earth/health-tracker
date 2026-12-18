@@ -5,7 +5,7 @@ TFND = '.data-src/tfnd/20_2.csv'
 OUT_RECIPES = 'src/data/presetRecipes.ts'
 OUT_SOURCES = 'src/data/foodSources.ts'
 REPORT = 'scripts/food-data/build-report.json'
-VERSION = 3
+VERSION = 4
 
 NUTRIENTS = {'1008': 'kcal', '2047': 'kcal_atw', '1003': 'protein', '1004': 'fat', '1005': 'carbs', '1079': 'fiber', '1093': 'sodium'}
 foods = {r['fdc_id']: r for r in csv.DictReader(open(BASE + '/food.csv', encoding='utf-8-sig'))}
@@ -121,7 +121,7 @@ recipes.sort(key=lambda r: (meal_order.get(r['mealType'], 9), r['category'], r['
 header = '''import type { Recipe } from '../db/database';
 
 /**
- * 内置食谱（数据版本 %d，2026-12-02）：
+ * 内置食谱（数据版本 %d，2026-12-18）：
  * - 单一食材/可直接测量的食物：食品營養成分資料庫 TFND（台灣食藥署）
  * - 混合菜品：食材克数 × USDA FoodData Central SR Legacy
  * 生成脚本 scripts/food-data/build.py；说明见 doc/food-data.md。
@@ -134,7 +134,7 @@ open(OUT_RECIPES, 'w', encoding='utf-8').write(header + body + ';\n\nexport defa
 
 sources = {
     'version': VERSION,
-    'updatedAt': '2026-12-02',
+    'updatedAt': '2026-12-18',
     'sources': [
         {
             'id': 'usda',

@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-02T09:44:41",
-  "version": 3,
-  "recipes": 63,
-  "tfndRecipes": 24,
-  "usdaRecipes": 39,
+  "generatedAt": "2026-12-18T16:22:05",
+  "version": 4,
+  "recipes": 193,
+  "tfndRecipes": 83,
+  "usdaRecipes": 110,
   "missingNutrients": [],
   "unmatchedFoods": []
 }
