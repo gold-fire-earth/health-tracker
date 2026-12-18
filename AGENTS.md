@@ -22,8 +22,8 @@ PATH="/opt/homebrew/opt/node@22/bin:$PATH" npm run build
 
 - `src/db/database.ts`：Dexie v3 表结构与类型定义
 - `src/stores/`：5 个独立 Zustand store（`recipeStore` / `foodLogStore` / `activityLogStore` / `weightLogStore` / `goalStore`）
-- `src/utils/`：核心纯函数（`tdee.ts` / `suggest.ts` / `stats.ts` / `date.ts` / `backup.ts`）与 `src/utils/__tests__/` 单测
-- `src/data/`：TFND + USDA 双来源 63 条内置食谱（`PRESET_DATA_VERSION` 控制升级）与 13 种预设运动
+- `src/utils/`：核心纯函数（`tdee.ts` / `suggest.ts` / `stats.ts` / `date.ts` / `backup.ts` / `csv.ts`）与 `src/utils/__tests__/` 单测
+- `src/data/`：TFND + USDA 双来源 193 条内置食谱（v4：TFND 83 + USDA 110，`PRESET_DATA_VERSION` 控制升级）与 13 种预设运动
 - `src/pages/`：5 个 Tab 页（`Dashboard` / `FoodLog` / `Trends` / `Recipes` / `Settings`）
 - `obsidian-notes/`：4 篇精简项目文档（`项目概览.md` / `技术架构.md` / `开发指南.md` / `踩坑记录.md`）
 
