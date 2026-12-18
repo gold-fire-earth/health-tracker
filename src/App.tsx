@@ -7,6 +7,12 @@ import FoodLogPage from './pages/FoodLog';
 import Trends from './pages/Trends';
 import Recipes from './pages/Recipes';
 import Settings from './pages/Settings';
+import {
+  cachedIdentity,
+  fetchPortalIdentity,
+  loginUrl,
+  type PortalIdentity,
+} from './utils/portalAuth';
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'today', label: '今日' },
@@ -18,6 +24,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('today');
+  const [portalUser, setPortalUser] = useState<PortalIdentity | null>(() => cachedIdentity());
   const loadRecipes = useRecipeStore((s) => s.load);
   const loadGoals = useGoalStore((s) => s.load);
   const recipesLoading = useRecipeStore((s) => s.loading);
@@ -27,6 +34,19 @@ export default function App() {
   useEffect(() => {
     loadRecipes();
     loadGoals();
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetchPortalIdentity().then(({ identity, reachable }) => {
+      if (!alive) return;
+      setPortalUser(identity);
+      // 已确认未登录才跳转；身份服务不可达（离线）时保留缓存身份
+      if (reachable && !identity) window.location.replace(loginUrl());
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   if (recipesLoading || goalsLoading) {
@@ -40,7 +60,10 @@ export default function App() {
     );
   }
 
-  const initial = (profile?.displayName || '我').trim().slice(0, 1) || '我';
+  const portalName =
+    portalUser?.preferred_username || profile?.displayName || '门户账号';
+  const initial = (portalName || '我').trim().slice(0, 1) || '我';
+  const accountNote = portalUser ? '已登录' : '未登录';
 
   return (
     <div className="app">
@@ -69,10 +92,13 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="acctchip">
+          <div
+            className="acctchip"
+            title={portalUser ? `Wayne ID · 住户 #${String(portalUser.resident_no ?? '').padStart(3, '0')}` : '由门户统一身份登录'}
+          >
             <i>{initial}</i>
             <span>
-              <b>{profile?.displayName || '门户账号'}</b> · 已登录
+              <b>{portalName}</b> · {accountNote}
             </span>
           </div>
         </div>
