@@ -75,13 +75,13 @@ npm run preview
 
 ```
 src/
-├── components/   Sheet / FoodSelector / ActivitySheet / CoachCard / WeightSpark
+├── components/   Sheet / FoodSelector / ActivitySheet / CoachCard / WeightSpark / DishThumb
 ├── data/         193 条内置食谱（TFND + USDA v4）、13 种运动
 ├── db/           Dexie 定义与迁移
 ├── dev/          开发用示例数据（?seed=1）
 ├── pages/        Dashboard / FoodLog / Trends / Recipes / Settings
-├── stores/       Zustand：食谱、饮食、运动、体重、目标
-├── utils/        tdee / date / backup / stats / suggest（含 __tests__ 单测）
+├── stores/       Zustand：食谱、饮食、运动、体重、目标、云同步
+├── utils/        tdee / date / backup / csv / stats / suggest / foodMeta / aiEstimate / sync / portalAuth（含 __tests__ 单测）
 ├── App.tsx       顶部导航 + 手机底部导航
 └── index.css     设计系统（纸白／墨／朱、册页、建议卡、面板）
 ```
@@ -92,7 +92,7 @@ src/
 
 ## 后续
 
-- [ ] 界面里的菜品图（需要图片能力或素材源）
+- [x] 界面里的菜品视觉与份量提示（11 类日课风 SVG 徽标、烹饪方式/份量参照与自建菜品配图）
 - [x] 门户账号登录态（读取 id.wayne-apps.online/api/session）
-- [ ] 云端同步（数据目前仍在本机 IndexedDB）
-- [ ] 自然语言 AI 热量估算接口（上云后补齐长尾外卖）
+- [ ] 云端同步服务端接入（前端 `SyncAdapter` 协议与设置页状态卡已就绪，待服务端 `/api/sync` 上线）
+- [ ] 自然语言 AI 热量估算服务端接入（前端入口、接口适配层与本地口语解析兜底已就绪，待服务端 `/api/ai/estimate-meal` 上线）

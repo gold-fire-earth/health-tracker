@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Sheet } from './Sheet';
+import { DishThumb } from './DishThumb';
 import { CATEGORY_NAMES, type Category, type Recipe } from '../db/database';
 import { useRecipeStore } from '../stores/recipeStore';
+import { COOKING_METHOD_META, inferCookingMethod, inferPortionHint } from '../utils/foodMeta';
+import {
+  estimateMeal,
+  getAiEstimateEndpoint,
+  setAiEstimateEndpoint,
+  type MealEstimateResult,
+} from '../utils/aiEstimate';
 
 export interface OnlineResult {
   name: string;
@@ -40,6 +48,15 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
   const [searching, setSearching] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
   const [custom, setCustom] = useState({ name: '', calories: '', protein: '', saveToLibrary: true });
+
+  // 自然语言 AI 估算状态
+  const [showAi, setShowAi] = useState(false);
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiResult, setAiResult] = useState<MealEstimateResult | null>(null);
+  const [showAiConfig, setShowAiConfig] = useState(false);
+  const [aiEndpoint, setAiEndpoint] = useState(() => getAiEstimateEndpoint());
+
   const timerRef = useRef<number | undefined>(undefined);
 
   const filtered = useMemo(() => {
@@ -132,6 +149,35 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
     { kcal: 0, protein: 0 },
   );
 
+  const runAiEstimate = async () => {
+    if (!aiText.trim()) return;
+    setAiBusy(true);
+    try {
+      const res = await estimateMeal(aiText, mealType, recipes);
+      setAiResult(res);
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
+  const applyAiItems = () => {
+    if (!aiResult || aiResult.items.length === 0) return;
+    for (const item of aiResult.items) {
+      onSelectOnline({
+        name: `${item.name}（${item.servingLabel}）`,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        fat: item.fat,
+        servingSize: item.servingLabel,
+      });
+    }
+    setAiText('');
+    setAiResult(null);
+    setShowAi(false);
+    onClose();
+  };
+
   const addCustom = async () => {
     const name = custom.name.trim();
     const kcal = Math.round(Number(custom.calories));
@@ -209,10 +255,122 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
           onChange={(e) => setSearch(e.target.value)}
           aria-label="搜索食物"
         />
-        <button className="linkish" style={{ flex: 'none', whiteSpace: 'nowrap' }} onClick={() => setShowCustom((v) => !v)}>
+        <button
+          className="linkish"
+          style={{ flex: 'none', whiteSpace: 'nowrap' }}
+          onClick={() => {
+            setShowAi((v) => !v);
+            setShowCustom(false);
+          }}
+        >
+          AI 估算
+        </button>
+        <button
+          className="linkish"
+          style={{ flex: 'none', whiteSpace: 'nowrap' }}
+          onClick={() => {
+            setShowCustom((v) => !v);
+            setShowAi(false);
+          }}
+        >
           自定义
         </button>
       </div>
+
+      {showAi && (
+        <div className="ai-box">
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+            <span className="field-label" style={{ marginBottom: 0 }}>
+              一句话记一餐 · {aiEndpoint ? '已接远端 AI' : '本地解析兜底'}
+            </span>
+            <button
+              type="button"
+              className="linkish"
+              style={{ fontSize: 11.5 }}
+              onClick={() => setShowAiConfig((v) => !v)}
+            >
+              {showAiConfig ? '收起接口' : '接口设置'}
+            </button>
+          </div>
+
+          {showAiConfig && (
+            <div style={{ marginBottom: 8 }}>
+              <input
+                className="field"
+                style={{ fontSize: 13 }}
+                value={aiEndpoint}
+                onChange={(e) => {
+                  setAiEndpoint(e.target.value);
+                  setAiEstimateEndpoint(e.target.value);
+                }}
+                placeholder="可选：留空用本地规则，或填 https://.../api/ai/estimate-meal"
+              />
+            </div>
+          )}
+
+          <textarea
+            value={aiText}
+            onChange={(e) => setAiText(e.target.value)}
+            placeholder="试试输入：半碗米饭 + 一份番茄炒蛋 + 一杯无糖拿铁"
+            aria-label="自然语言描述这一餐"
+          />
+
+          <div className="row" style={{ marginTop: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+            <span className="note" style={{ margin: 0 }}>
+              支持「半碗 / 200g / 无糖 / 少糖」等口语表达
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={!aiText.trim() || aiBusy}
+              onClick={runAiEstimate}
+            >
+              {aiBusy ? '估算中…' : '估算热量'}
+            </button>
+          </div>
+
+          {aiResult && (
+            <div style={{ marginTop: 10, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
+              <p className="note" style={{ margin: '0 0 6px' }}>
+                {aiResult.note}
+              </p>
+              {aiResult.items.map((item, idx) => (
+                <div className="ai-item" key={`${item.name}-${idx}`}>
+                  <span className="n">
+                    <span className="dish-title">
+                      {item.name}
+                      <span className="meta-pill">
+                        {item.confidence === 'ai'
+                          ? 'AI'
+                          : item.confidence === 'local-match'
+                            ? '本地库'
+                            : '参考估算'}
+                      </span>
+                    </span>
+                    <small>
+                      {item.servingLabel} · P {item.protein} C {item.carbs} F {item.fat}
+                      {item.note ? ` · ${item.note}` : ''}
+                    </small>
+                  </span>
+                  <span className="mono" style={{ fontSize: 12.5 }}>
+                    {item.calories} kcal
+                  </span>
+                </div>
+              ))}
+              {aiResult.items.length > 0 && (
+                <div className="row" style={{ marginTop: 10, justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="mono" style={{ fontSize: 12, color: 'var(--soft)' }}>
+                    合计 {aiResult.items.reduce((s, x) => s + x.calories, 0)} kcal
+                  </span>
+                  <button type="button" className="btn btn-sm" onClick={applyAiItems}>
+                    全部加入{MEAL_LABEL[mealType]}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {showCustom && (
         <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--rule)' }}>
@@ -291,13 +449,19 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
       </p>
       {filtered.map((r) => {
         const on = selected.has(r.id!);
+        const method = inferCookingMethod(r);
+        const portion = inferPortionHint(r);
         return (
           <button key={r.id} className={`pick${on ? ' on' : ''}`} onClick={() => toggle(r.id!)}>
+            <DishThumb category={r.category} imageDataUrl={r.imageDataUrl} alt={r.name} size={30} />
             <span className="n">
-              {r.name}
+              <span className="dish-title">
+                {r.name}
+                {method !== 'other' && <span className="meta-pill">{COOKING_METHOD_META[method].label}</span>}
+              </span>
               <small>
                 {r.servingSize}
-                {r.servingUnit} · P {r.protein} C {r.carbs} F {r.fat}
+                {r.servingUnit}（{portion}）· P {r.protein} C {r.carbs} F {r.fat}
               </small>
             </span>
             <span className="k">{r.calories} kcal</span>
@@ -307,7 +471,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
       })}
       {filtered.length === 0 && !searching && (
         <p className="note" style={{ padding: '10px 0' }}>
-          库里没有这一项。搜到的是联网结果吗？没有的话用「自定义」直接记。
+          库里没有这一项。可以点右上「AI 估算」一句话估算，或用「自定义」直接记。
         </p>
       )}
 
@@ -332,7 +496,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
           ))}
           {!searching && online.length === 0 && (
             <p className="note" style={{ padding: '8px 0' }}>
-              没查到可用结果（联网搜索需要外网；也可以直接自定义）。
+              没查到可用结果（联网搜索需要外网；也可以直接自定义或用 AI 估算）。
             </p>
           )}
         </>

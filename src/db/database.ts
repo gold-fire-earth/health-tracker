@@ -42,6 +42,16 @@ export const CATEGORY_NAMES: Record<Category, string> = {
   beverage: '饮品',
 };
 
+export type CookingMethod =
+  | 'steamed'
+  | 'boiled'
+  | 'stir-fried'
+  | 'deep-fried'
+  | 'baked'
+  | 'raw'
+  | 'stewed'
+  | 'other';
+
 export interface Recipe {
   id?: number;
   name: string;
@@ -54,6 +64,12 @@ export interface Recipe {
   servingSize: number;
   servingUnit: string;
   isPreset: boolean;
+  /** 常见份量参照提示（如“约 1 小碗”），未填时由前端按分类与克数推断。 */
+  portionHint?: string;
+  /** 烹饪方式，未填时由前端按菜名关键词推断。 */
+  cookingMethod?: CookingMethod;
+  /** 自建食谱可选本地压缩缩略图（JPEG Data URL，<= 160px）。 */
+  imageDataUrl?: string;
   /** 每 100 g 营养值：内置食谱随数据版本生成，自建条目可空。 */
   per100?: {
     calories: number;

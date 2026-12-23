@@ -1,8 +1,16 @@
-import { useMemo, useState } from 'react';
-import { CATEGORY_NAMES, type Category, type Recipe } from '../db/database';
+import { useMemo, useRef, useState } from 'react';
+import { CATEGORY_NAMES, type Category, type CookingMethod, type Recipe } from '../db/database';
 import { useRecipeStore } from '../stores/recipeStore';
 import { Sheet } from '../components/Sheet';
+import { DishThumb } from '../components/DishThumb';
 import { FOOD_DATA } from '../data/foodSources';
+import {
+  COOKING_METHODS,
+  COOKING_METHOD_META,
+  compressImageToDataUrl,
+  inferCookingMethod,
+  inferPortionHint,
+} from '../utils/foodMeta';
 
 const MEALS: Array<{ key: Recipe['mealType']; label: string }> = [
   { key: 'breakfast', label: '早餐' },
@@ -24,6 +32,9 @@ const EMPTY: Omit<Recipe, 'id'> = {
   servingSize: 100,
   servingUnit: 'g',
   isPreset: false,
+  portionHint: '',
+  cookingMethod: undefined,
+  imageDataUrl: undefined,
 };
 
 export default function Recipes() {
@@ -37,6 +48,8 @@ export default function Recipes() {
   const [editing, setEditing] = useState<Recipe | null>(null);
   const [form, setForm] = useState<Omit<Recipe, 'id'>>(EMPTY);
   const [open, setOpen] = useState(false);
+  const [imgErr, setImgErr] = useState('');
+  const photoRef = useRef<HTMLInputElement>(null);
 
   const list = useMemo(() => {
     let out = recipes;
@@ -51,18 +64,36 @@ export default function Recipes() {
   const openNew = () => {
     setEditing(null);
     setForm(EMPTY);
+    setImgErr('');
     setOpen(true);
   };
 
   const openEdit = (r: Recipe) => {
     setEditing(r);
     setForm({ ...r });
+    setImgErr('');
     setOpen(true);
+  };
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setImgErr('');
+      const dataUrl = await compressImageToDataUrl(file, 160, 0.78);
+      setForm((prev) => ({ ...prev, imageDataUrl: dataUrl }));
+    } catch (err) {
+      setImgErr(err instanceof Error ? err.message : '图片处理失败');
+    }
   };
 
   const save = async () => {
     if (!form.name.trim()) return;
-    let payload = { ...form };
+    let payload: Omit<Recipe, 'id'> = {
+      ...form,
+      portionHint: form.portionHint?.trim() || undefined,
+    };
     // 内置条目：营养值由「每 100 g × 份量」算，避免手改后和来源对不上
     const per100 = editing?.per100;
     if (per100 && form.servingSize > 0) {
@@ -119,7 +150,7 @@ export default function Recipes() {
       </div>
 
       <p className="note" style={{ marginTop: 10 }}>
-        营养值来自 TFND（单一食物）与 USDA（组合菜，按食材克数计算）；点开任一条可看每 100 g、食材与来源。自建条目按你填写的值。
+        营养值来自 TFND（单一食物）与 USDA（组合菜，按食材克数计算）；每条附日常份量参照与烹饪方式提示，点开可看每 100 g 与来源。
       </p>
 
       <div className="chips" style={{ marginTop: 12 }}>
@@ -143,19 +174,28 @@ export default function Recipes() {
           <span className="stamp">{list.length} 项</span>
           <span className="sum">按名称排序</span>
         </div>
-        {list.map((r) => (
-          <button className="entry" key={r.id} onClick={() => openEdit(r)}>
-            <span className="t">{r.servingSize}{r.servingUnit}</span>
-            <span className="name">
-              {r.name}
-              <small>
-                P {r.protein} · C {r.carbs} · F {r.fat}
-              </small>
-            </span>
-            <i className="leader" />
-            <span className="kcal">{r.calories}</span>
-          </button>
-        ))}
+        {list.map((r) => {
+          const method = inferCookingMethod(r);
+          const methodMeta = COOKING_METHOD_META[method];
+          const portion = inferPortionHint(r);
+          return (
+            <button className="entry entry-dish" key={r.id} onClick={() => openEdit(r)}>
+              <DishThumb category={r.category} imageDataUrl={r.imageDataUrl} alt={r.name} size={32} />
+              <span className="name">
+                <span className="dish-title">
+                  {r.name}
+                  {method !== 'other' && <span className="meta-pill">{methodMeta.label}</span>}
+                </span>
+                <small>
+                  {r.servingSize}
+                  {r.servingUnit}（{portion}）· P {r.protein} · C {r.carbs} · F {r.fat}
+                </small>
+              </span>
+              <i className="leader" />
+              <span className="kcal">{r.calories}</span>
+            </button>
+          );
+        })}
         {list.length === 0 && (
           <div className="empty">
             <span>没有匹配的条目</span>
@@ -181,6 +221,43 @@ export default function Recipes() {
             </>
           }
         >
+          <div className="row" style={{ gap: 14, alignItems: 'center', marginBottom: 14 }}>
+            <DishThumb category={form.category} imageDataUrl={form.imageDataUrl} alt={form.name} size={52} />
+            <div style={{ flex: 1 }}>
+              <p className="field-label" style={{ marginBottom: 4 }}>菜品配图（可选）</p>
+              <div className="row" style={{ gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => photoRef.current?.click()}
+                >
+                  {form.imageDataUrl ? '更换图片' : '上传图片'}
+                </button>
+                {form.imageDataUrl && (
+                  <button
+                    type="button"
+                    className="btn-quiet"
+                    onClick={() => setForm({ ...form, imageDataUrl: undefined })}
+                  >
+                    恢复分类图标
+                  </button>
+                )}
+              </div>
+              <input
+                ref={photoRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+                hidden
+              />
+              {imgErr && (
+                <p className="note" style={{ color: 'var(--seal)', margin: '4px 0 0' }}>
+                  {imgErr}
+                </p>
+              )}
+            </div>
+          </div>
+
           <label className="field-label">名称</label>
           <input
             className="field"
@@ -203,18 +280,43 @@ export default function Recipes() {
             ))}
           </div>
 
-          <p className="field-label" style={{ marginTop: 14 }}>分类</p>
-          <select
-            className="field"
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_NAMES[c]}
-              </option>
-            ))}
-          </select>
+          <div className="row" style={{ gap: 14, marginTop: 14 }}>
+            <div style={{ flex: 1 }}>
+              <p className="field-label">分类</p>
+              <select
+                className="field"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_NAMES[c]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div style={{ flex: 1 }}>
+              <p className="field-label">烹饪方式</p>
+              <select
+                className="field"
+                value={form.cookingMethod ?? ''}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    cookingMethod: (e.target.value || undefined) as CookingMethod | undefined,
+                  })
+                }
+              >
+                <option value="">自动识别（{COOKING_METHOD_META[inferCookingMethod(form)].label}）</option>
+                {COOKING_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {COOKING_METHOD_META[m].label}
+                    {COOKING_METHOD_META[m].oilHint ? ` · ${COOKING_METHOD_META[m].oilHint}` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
           <div style={{ marginTop: 16 }}>
             <p className="field-label">
@@ -255,12 +357,20 @@ export default function Recipes() {
                   onChange={(e) => setForm({ ...form, servingSize: Number(e.target.value) })}
                 />
               </div>
-              <div style={{ width: 90 }}>
+              <div style={{ width: 76 }}>
                 <input
                   className="field"
                   value={form.servingUnit}
                   onChange={(e) => setForm({ ...form, servingUnit: e.target.value })}
                   placeholder="g"
+                />
+              </div>
+              <div style={{ flex: 1.3 }}>
+                <input
+                  className="field"
+                  value={form.portionHint ?? ''}
+                  onChange={(e) => setForm({ ...form, portionHint: e.target.value })}
+                  placeholder={`例如：${inferPortionHint(form)}`}
                 />
               </div>
             </div>

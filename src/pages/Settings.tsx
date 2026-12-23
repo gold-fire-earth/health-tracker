@@ -4,6 +4,7 @@ import { useRecipeStore } from '../stores/recipeStore';
 import { useWeightLogStore } from '../stores/weightLogStore';
 import { useFoodLogStore } from '../stores/foodLogStore';
 import { useActivityLogStore } from '../stores/activityLogStore';
+import { useSyncStore } from '../stores/syncStore';
 import {
   calcBMR,
   calcTDEE,
@@ -14,7 +15,9 @@ import {
 import { exportBackup, importBackup } from '../utils/backup';
 import { exportCsvFile } from '../utils/csv';
 import { todayKey } from '../utils/date';
+import { cachedIdentity } from '../utils/portalAuth';
 import type { UserProfile } from '../db/database';
+import type { SyncStatusState } from '../utils/sync';
 import { FOOD_DATA } from '../data/foodSources';
 
 const EMPTY: Omit<UserProfile, 'id'> = {
@@ -27,6 +30,16 @@ const EMPTY: Omit<UserProfile, 'id'> = {
   goal: 'lose',
 };
 
+const SYNC_STATUS_LABEL: Record<SyncStatusState, { text: string; tone: '' | 'ok' | 'warn' | 'err' }> = {
+  'local-only': { text: '仅本机离线', tone: '' },
+  idle: { text: '云同步就绪', tone: 'ok' },
+  syncing: { text: '同步中…', tone: 'warn' },
+  synced: { text: '已与云端同步', tone: 'ok' },
+  offline: { text: '云端暂不可达', tone: 'warn' },
+  conflict: { text: '存在版本冲突', tone: 'err' },
+  error: { text: '同步异常', tone: 'err' },
+};
+
 export default function Settings() {
   const profile = useGoalStore((s) => s.profile);
   const saveProfile = useGoalStore((s) => s.saveProfile);
@@ -37,10 +50,24 @@ export default function Settings() {
   const loadFoodByDate = useFoodLogStore((s) => s.loadByDate);
   const loadActivityByDate = useActivityLogStore((s) => s.loadByDate);
 
+  const syncState = useSyncStore((s) => s.state);
+  const syncEndpoint = useSyncStore((s) => s.endpoint);
+  const lastSyncedAt = useSyncStore((s) => s.lastSyncedAt);
+  const syncRevision = useSyncStore((s) => s.revision);
+  const syncMessage = useSyncStore((s) => s.message);
+  const setSyncEndpoint = useSyncStore((s) => s.setEndpoint);
+  const checkConnection = useSyncStore((s) => s.checkConnection);
+  const pushSnapshot = useSyncStore((s) => s.pushSnapshot);
+  const pullSnapshot = useSyncStore((s) => s.pullSnapshot);
+
   const [form, setForm] = useState<Omit<UserProfile, 'id'>>(profile ? { ...profile } : { ...EMPTY });
   const [saved, setSaved] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showSyncConfig, setShowSyncConfig] = useState(false);
+  const [endpointDraft, setEndpointDraft] = useState(syncEndpoint);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const portalUser = cachedIdentity();
 
   useEffect(() => {
     if (profile) setForm({ ...profile });
@@ -49,6 +76,17 @@ export default function Settings() {
   const computed = profile ? calcMacroTargets(profile) : null;
   const bmr = profile ? Math.round(calcBMR(profile)) : null;
   const tdee = profile ? calcTDEE(profile) : null;
+
+  const reloadAllStores = async () => {
+    const today = todayKey();
+    await Promise.all([
+      loadRecipes(),
+      loadGoals(),
+      loadWeights(),
+      loadFoodByDate(today),
+      loadActivityByDate(today),
+    ]);
+  };
 
   const handleSave = async () => {
     await saveProfile(form);
@@ -91,14 +129,7 @@ export default function Settings() {
     if (!window.confirm('导入会覆盖这台设备上的全部数据，继续吗？')) return;
     try {
       const backup = await importBackup(JSON.parse(await file.text()));
-      const today = todayKey();
-      await Promise.all([
-        loadRecipes(),
-        loadGoals(),
-        loadWeights(),
-        loadFoodByDate(today),
-        loadActivityByDate(today),
-      ]);
+      await reloadAllStores();
       setMsg({
         ok: true,
         text: `已恢复：${backup.tables.recipes.length} 个食谱、${backup.tables.foodLogs.length} 条饮食、${backup.tables.activityLogs.length} 条运动。`,
@@ -108,6 +139,13 @@ export default function Settings() {
     }
   };
 
+  const handlePullCloud = async () => {
+    if (!window.confirm('从云端拉取将覆盖本机当前数据，继续吗？')) return;
+    await pullSnapshot(reloadAllStores);
+  };
+
+  const syncMeta = SYNC_STATUS_LABEL[syncState];
+
   return (
     <div className="page-enter">
       <div className="pagehead">
@@ -116,9 +154,9 @@ export default function Settings() {
           <small>身体数据与账号</small>
         </h1>
         <div className="meta">
-          门户账号 · 已登录
+          {portalUser ? `门户账号 · ${portalUser.preferred_username}` : '门户账号 · 离线模式'}
           <br />
-          数据存在本机
+          {syncMeta.text}
         </div>
       </div>
 
@@ -231,12 +269,12 @@ export default function Settings() {
           <section className="section">
             <div className="section-h">
               <h2>数据</h2>
-              <span className="stamp">本机 + 门户备份</span>
+              <span className="stamp">本机 + 云同步预留</span>
             </div>
             <p className="note" style={{ marginTop: 10 }}>
-              数据保存在这台设备的 IndexedDB 里，换设备或清缓存前先导出。导入会整体覆盖，失败会回滚。
+              数据默认保存在本机 IndexedDB；JSON 支持全量恢复，CSV 适合用表格软件分析。
             </p>
-            <div className="row" style={{ gap: 10, marginTop: 12 }}>
+            <div className="row" style={{ gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
               <button className="btn btn-outline" onClick={handleExport}>
                 导出 JSON
               </button>
@@ -259,6 +297,79 @@ export default function Settings() {
                 {msg.text}
               </p>
             )}
+
+            <div className="sync-card">
+              <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className={`sync-badge ${syncMeta.tone}`}>
+                  <i />
+                  {syncMeta.text}
+                  {syncRevision > 0 ? ` · rev ${syncRevision}` : ''}
+                </span>
+                <button
+                  type="button"
+                  className="linkish"
+                  style={{ fontSize: 11.5 }}
+                  onClick={() => setShowSyncConfig((v) => !v)}
+                >
+                  {showSyncConfig ? '收起端点' : '配置同步端点'}
+                </button>
+              </div>
+              <p className="note" style={{ margin: '6px 0 0' }}>
+                {syncMessage || '未配置同步服务，仅保存在本机。'}
+                {lastSyncedAt ? `（上次同步：${new Date(lastSyncedAt).toLocaleString('zh-CN')}）` : ''}
+              </p>
+
+              {showSyncConfig && (
+                <div className="row" style={{ gap: 8, marginTop: 10, alignItems: 'flex-end' }}>
+                  <div style={{ flex: 1 }}>
+                    <label className="field-label">同步 API 地址（留空即仅本机）</label>
+                    <input
+                      className="field"
+                      style={{ fontSize: 13 }}
+                      value={endpointDraft}
+                      onChange={(e) => setEndpointDraft(e.target.value)}
+                      placeholder="/api/sync"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setSyncEndpoint(endpointDraft)}
+                  >
+                    保存地址
+                  </button>
+                </div>
+              )}
+
+              {syncEndpoint && (
+                <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={syncState === 'syncing'}
+                    onClick={checkConnection}
+                  >
+                    检查连接
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={syncState === 'syncing'}
+                    onClick={pushSnapshot}
+                  >
+                    推送到云端
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={syncState === 'syncing'}
+                    onClick={handlePullCloud}
+                  >
+                    从云端拉取
+                  </button>
+                </div>
+              )}
+            </div>
           </section>
         </div>
 
@@ -272,7 +383,7 @@ export default function Settings() {
               登录在 WayneApps 门户完成，这里不设注册和密码。未登录时由门户跳回登录页；登录后直接进入这本日课。
             </p>
             <p className="note" style={{ margin: '8px 0 0' }}>
-              当前身份：<b>{profile?.displayName || '本机用户'}</b>
+              当前身份：<b>{portalUser?.preferred_username || profile?.displayName || '本机用户'}</b>
             </p>
           </div>
 
@@ -345,7 +456,7 @@ export default function Settings() {
               <b>v2.0</b>
             </div>
             <p className="note" style={{ margin: 0 }}>
-              纯前端 PWA：无后端、无账号体系、可离线。安装到主屏后按独立应用打开；从门户进入时沿用门户登录态。
+              纯前端 PWA：可离线运行，安装到主屏后按独立应用打开；从门户进入时沿用门户登录态，支持后续接入云同步与 AI 估算接口。
             </p>
           </div>
         </aside>
