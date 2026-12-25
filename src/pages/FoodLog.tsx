@@ -39,9 +39,13 @@ function timeLabel(ts: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-export default function FoodLogPage() {
+export default function FoodLogPage({ initialDate }: { initialDate?: string }) {
   const today = todayKey();
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initialDate || today);
+
+  useEffect(() => {
+    if (initialDate) setDate(initialDate);
+  }, [initialDate]);
   const [selectorMeal, setSelectorMeal] = useState<Recipe['mealType'] | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -480,8 +484,8 @@ export default function FoodLogPage() {
         <FoodSelector
           mealType={selectorMeal}
           recentRecipeIds={recentIds}
-          onSelectOnline={(r) => addOnline(r, selectorMeal)}
-          onSelectBatch={(list) => addBatch(list, selectorMeal)}
+          onSelectOnline={(r, m) => addOnline(r, m)}
+          onSelectBatch={(list, m) => addBatch(list, m)}
           onClose={() => setSelectorMeal(null)}
         />
       )}

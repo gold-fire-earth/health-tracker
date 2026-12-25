@@ -26,14 +26,16 @@ export function ActivitySheet({ date, onClose }: Props) {
     return 0;
   }, [manual, calories, preset, profile, duration]);
 
+  const canSave = manual ? computed > 0 : Boolean(preset && computed > 0);
+
   const save = () => {
-    if (!preset) return;
+    if (!canSave) return;
     addLog({
       date,
-      activityType: preset.label,
+      activityType: preset?.label || (note.trim() ? note.trim() : '手动运动'),
       duration: manual ? 0 : duration,
       caloriesBurned: computed,
-      note,
+      note: preset ? note : '',
     });
     onClose();
   };
@@ -48,7 +50,7 @@ export function ActivitySheet({ date, onClose }: Props) {
             预计消耗
             <b>{computed} kcal</b>
           </span>
-          <button className="btn" onClick={save} disabled={!preset}>
+          <button className="btn" onClick={save} disabled={!canSave}>
             保存
           </button>
         </>

@@ -16,6 +16,7 @@ import { exportBackup, importBackup } from '../utils/backup';
 import { exportCsvFile } from '../utils/csv';
 import { todayKey } from '../utils/date';
 import { cachedIdentity } from '../utils/portalAuth';
+import type { TabKey } from '../types';
 import type { UserProfile } from '../db/database';
 import type { SyncStatusState } from '../utils/sync';
 import { FOOD_DATA } from '../data/foodSources';
@@ -40,7 +41,7 @@ const SYNC_STATUS_LABEL: Record<SyncStatusState, { text: string; tone: '' | 'ok'
   error: { text: '同步异常', tone: 'err' },
 };
 
-export default function Settings() {
+export default function Settings({ onGoTo }: { onGoTo?: (tab: TabKey) => void }) {
   const profile = useGoalStore((s) => s.profile);
   const saveProfile = useGoalStore((s) => s.saveProfile);
   const loadGoals = useGoalStore((s) => s.load);
@@ -261,9 +262,16 @@ export default function Settings() {
               ))}
             </div>
 
-            <button className="btn" style={{ marginTop: 18 }} onClick={handleSave}>
-              {saved ? '已保存' : '保存并重算今日目标'}
-            </button>
+            <div className="row" style={{ gap: 10, marginTop: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button className="btn" onClick={handleSave}>
+                {saved ? '已保存' : '保存并重算今日目标'}
+              </button>
+              {saved && onGoTo && (
+                <button type="button" className="btn btn-outline" onClick={() => onGoTo('today')}>
+                  回到今日记一餐 →
+                </button>
+              )}
+            </div>
           </section>
 
           <section className="section">

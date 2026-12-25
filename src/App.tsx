@@ -24,12 +24,20 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 
 export default function App() {
   const [tab, setTab] = useState<TabKey>('today');
+  const [logDate, setLogDate] = useState<string | undefined>(undefined);
   const [portalUser, setPortalUser] = useState<PortalIdentity | null>(() => cachedIdentity());
   const loadRecipes = useRecipeStore((s) => s.load);
   const loadGoals = useGoalStore((s) => s.load);
   const recipesLoading = useRecipeStore((s) => s.loading);
   const goalsLoading = useGoalStore((s) => s.loading);
   const profile = useGoalStore((s) => s.profile);
+
+  const goTo = (nextTab: TabKey, date?: string) => {
+    if (nextTab === 'log') {
+      setLogDate(date);
+    }
+    setTab(nextTab);
+  };
 
   useEffect(() => {
     loadRecipes();
@@ -74,7 +82,7 @@ export default function App() {
             href="#"
             onClick={(e) => {
               e.preventDefault();
-              setTab('today');
+              goTo('today');
             }}
           >
             Health Tracker
@@ -85,7 +93,7 @@ export default function App() {
               <button
                 key={t.key}
                 className={tab === t.key ? 'on' : ''}
-                onClick={() => setTab(t.key)}
+                onClick={() => goTo(t.key)}
                 aria-current={tab === t.key ? 'page' : undefined}
               >
                 {t.label}
@@ -106,11 +114,11 @@ export default function App() {
 
       <main className="main">
         <div className="sheetpage">
-          {tab === 'today' && <Dashboard onGoTo={setTab} />}
-          {tab === 'log' && <FoodLogPage />}
-          {tab === 'trends' && <Trends onGoTo={setTab} />}
+          {tab === 'today' && <Dashboard onGoTo={goTo} />}
+          {tab === 'log' && <FoodLogPage initialDate={logDate} />}
+          {tab === 'trends' && <Trends onGoTo={goTo} />}
           {tab === 'library' && <Recipes />}
-          {tab === 'me' && <Settings />}
+          {tab === 'me' && <Settings onGoTo={goTo} />}
         </div>
       </main>
 
@@ -119,7 +127,7 @@ export default function App() {
           <button
             key={t.key}
             className={tab === t.key ? 'on' : ''}
-            onClick={() => setTab(t.key)}
+            onClick={() => goTo(t.key)}
             aria-current={tab === t.key ? 'page' : undefined}
           >
             {t.label}

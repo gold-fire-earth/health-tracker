@@ -24,10 +24,17 @@ export interface OnlineResult {
 interface Props {
   mealType: Recipe['mealType'];
   recentRecipeIds: number[];
-  onSelectOnline: (result: OnlineResult) => void;
-  onSelectBatch: (recipes: Recipe[]) => void;
+  onSelectOnline: (result: OnlineResult, mealType: Recipe['mealType']) => void;
+  onSelectBatch: (recipes: Recipe[], mealType: Recipe['mealType']) => void;
   onClose: () => void;
 }
+
+const MEALS: Array<{ key: Recipe['mealType']; label: string }> = [
+  { key: 'breakfast', label: '早餐' },
+  { key: 'lunch', label: '午餐' },
+  { key: 'dinner', label: '晚餐' },
+  { key: 'snack', label: '加餐' },
+];
 
 const MEAL_LABEL: Record<Recipe['mealType'], string> = {
   breakfast: '早餐',
@@ -41,6 +48,7 @@ const ALL_CATEGORIES = Object.keys(CATEGORY_NAMES) as Category[];
 export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSelectBatch, onClose }: Props) {
   const recipes = useRecipeStore((s) => s.recipes);
   const addRecipeToLibrary = useRecipeStore((s) => s.add);
+  const [activeMeal, setActiveMeal] = useState<Recipe['mealType']>(mealType);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<Category | 'all' | 'recent'>('all');
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -54,10 +62,15 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
   const [aiText, setAiText] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiResult, setAiResult] = useState<MealEstimateResult | null>(null);
+  const [aiChecked, setAiChecked] = useState<Set<number>>(new Set());
   const [showAiConfig, setShowAiConfig] = useState(false);
   const [aiEndpoint, setAiEndpoint] = useState(() => getAiEstimateEndpoint());
 
   const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    setActiveMeal(mealType);
+  }, [mealType]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -69,7 +82,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
     } else if (q) {
       list = recipes;
     } else {
-      list = recipes.filter((r) => r.mealType === mealType || mealType === 'snack');
+      list = recipes.filter((r) => r.mealType === activeMeal || activeMeal === 'snack');
     }
     if (q) {
       list = list.filter((r) => r.name.toLowerCase().includes(q));
@@ -84,7 +97,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
       });
     }
     return list.slice(0, 60);
-  }, [recipes, mealType, category, search, recentRecipeIds]);
+  }, [recipes, activeMeal, category, search, recentRecipeIds]);
 
   useEffect(() => {
     const q = search.trim();
@@ -140,6 +153,15 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
     });
   };
 
+  const toggleAiItem = (idx: number) => {
+    setAiChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
+      return next;
+    });
+  };
+
   const chosen = recipes.filter((r) => r.id !== undefined && selected.has(r.id));
   const totals = chosen.reduce(
     (acc, r) => ({
@@ -153,27 +175,34 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
     if (!aiText.trim()) return;
     setAiBusy(true);
     try {
-      const res = await estimateMeal(aiText, mealType, recipes);
+      const res = await estimateMeal(aiText, activeMeal, recipes);
       setAiResult(res);
+      setAiChecked(new Set(res.items.map((_, idx) => idx)));
     } finally {
       setAiBusy(false);
     }
   };
 
+  const checkedAiItems = aiResult ? aiResult.items.filter((_, idx) => aiChecked.has(idx)) : [];
+
   const applyAiItems = () => {
-    if (!aiResult || aiResult.items.length === 0) return;
-    for (const item of aiResult.items) {
-      onSelectOnline({
-        name: `${item.name}（${item.servingLabel}）`,
-        calories: item.calories,
-        protein: item.protein,
-        carbs: item.carbs,
-        fat: item.fat,
-        servingSize: item.servingLabel,
-      });
+    if (checkedAiItems.length === 0) return;
+    for (const item of checkedAiItems) {
+      onSelectOnline(
+        {
+          name: `${item.name}（${item.servingLabel}）`,
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+          fat: item.fat,
+          servingSize: item.servingLabel,
+        },
+        activeMeal,
+      );
     }
     setAiText('');
     setAiResult(null);
+    setAiChecked(new Set());
     setShowAi(false);
     onClose();
   };
@@ -186,7 +215,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
     if (custom.saveToLibrary) {
       const id = await addRecipeToLibrary({
         name,
-        mealType,
+        mealType: activeMeal,
         category: 'home-cooking',
         calories: kcal,
         protein,
@@ -196,29 +225,35 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
         servingUnit: '份',
         isPreset: false,
       });
-      onSelectBatch([
+      onSelectBatch(
+        [
+          {
+            id,
+            name,
+            mealType: activeMeal,
+            category: 'home-cooking',
+            calories: kcal,
+            protein,
+            carbs: 0,
+            fat: 0,
+            servingSize: 1,
+            servingUnit: '份',
+            isPreset: false,
+          },
+        ],
+        activeMeal,
+      );
+    } else {
+      onSelectOnline(
         {
-          id,
           name,
-          mealType,
-          category: 'home-cooking',
           calories: kcal,
           protein,
           carbs: 0,
           fat: 0,
-          servingSize: 1,
-          servingUnit: '份',
-          isPreset: false,
         },
-      ]);
-    } else {
-      onSelectOnline({
-        name,
-        calories: kcal,
-        protein,
-        carbs: 0,
-        fat: 0,
-      });
+        activeMeal,
+      );
     }
     setCustom({ name: '', calories: '', protein: '', saveToLibrary: true });
     setShowCustom(false);
@@ -234,17 +269,30 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
         className="btn"
         disabled={selected.size === 0}
         onClick={() => {
-          onSelectBatch(chosen);
+          onSelectBatch(chosen, activeMeal);
           onClose();
         }}
       >
-        加入{MEAL_LABEL[mealType]}
+        加入{MEAL_LABEL[activeMeal]}
       </button>
     </>
   );
 
   return (
-    <Sheet title={`记一餐 · ${MEAL_LABEL[mealType]}`} onClose={onClose} footer={footer}>
+    <Sheet title={`记一餐 · ${MEAL_LABEL[activeMeal]}`} onClose={onClose} footer={footer}>
+      <div className="seg" style={{ marginBottom: 12 }} role="group" aria-label="选择餐段">
+        {MEALS.map((m) => (
+          <button
+            key={m.key}
+            type="button"
+            className={activeMeal === m.key ? 'on' : ''}
+            onClick={() => setActiveMeal(m.key)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
       <div className="row" style={{ gap: 8 }}>
         <input
           className="field"
@@ -303,7 +351,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
                   setAiEndpoint(e.target.value);
                   setAiEstimateEndpoint(e.target.value);
                 }}
-                placeholder="可选：留空用本地规则，或填 https://.../api/ai/estimate-meal"
+                placeholder="可选：留空用本地规则，或填 /api/ai/estimate-meal"
               />
             </div>
           )}
@@ -332,38 +380,56 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
           {aiResult && (
             <div style={{ marginTop: 10, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
               <p className="note" style={{ margin: '0 0 6px' }}>
-                {aiResult.note}
+                {aiResult.note}（可取消勾选不需要的条目）
               </p>
-              {aiResult.items.map((item, idx) => (
-                <div className="ai-item" key={`${item.name}-${idx}`}>
-                  <span className="n">
-                    <span className="dish-title">
-                      {item.name}
-                      <span className="meta-pill">
-                        {item.confidence === 'ai'
-                          ? 'AI'
-                          : item.confidence === 'local-match'
-                            ? '本地库'
-                            : '参考估算'}
+              {aiResult.items.map((item, idx) => {
+                const checked = aiChecked.has(idx);
+                return (
+                  <label
+                    className="ai-item"
+                    key={`${item.name}-${idx}`}
+                    style={{ cursor: 'pointer', opacity: checked ? 1 : 0.45 }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleAiItem(idx)}
+                      style={{ width: 16, height: 16, flex: 'none' }}
+                    />
+                    <span className="n">
+                      <span className="dish-title">
+                        {item.name}
+                        <span className="meta-pill">
+                          {item.confidence === 'ai'
+                            ? 'AI'
+                            : item.confidence === 'local-match'
+                              ? '本地库'
+                              : '参考估算'}
+                        </span>
                       </span>
+                      <small>
+                        {item.servingLabel} · P {item.protein} C {item.carbs} F {item.fat}
+                        {item.note ? ` · ${item.note}` : ''}
+                      </small>
                     </span>
-                    <small>
-                      {item.servingLabel} · P {item.protein} C {item.carbs} F {item.fat}
-                      {item.note ? ` · ${item.note}` : ''}
-                    </small>
-                  </span>
-                  <span className="mono" style={{ fontSize: 12.5 }}>
-                    {item.calories} kcal
-                  </span>
-                </div>
-              ))}
+                    <span className="mono" style={{ fontSize: 12.5 }}>
+                      {item.calories} kcal
+                    </span>
+                  </label>
+                );
+              })}
               {aiResult.items.length > 0 && (
                 <div className="row" style={{ marginTop: 10, justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className="mono" style={{ fontSize: 12, color: 'var(--soft)' }}>
-                    合计 {aiResult.items.reduce((s, x) => s + x.calories, 0)} kcal
+                    已选 {checkedAiItems.length} 项 · {checkedAiItems.reduce((s, x) => s + x.calories, 0)} kcal
                   </span>
-                  <button type="button" className="btn btn-sm" onClick={applyAiItems}>
-                    全部加入{MEAL_LABEL[mealType]}
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={checkedAiItems.length === 0}
+                    onClick={applyAiItems}
+                  >
+                    加入{MEAL_LABEL[activeMeal]}
                   </button>
                 </div>
               )}
@@ -417,7 +483,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
               同时存入食物库
             </label>
             <button className="btn btn-sm" onClick={addCustom}>
-              加入这一餐
+              加入{MEAL_LABEL[activeMeal]}
             </button>
           </div>
         </div>
@@ -489,7 +555,7 @@ export function FoodSelector({ mealType, recentRecipeIds, onSelectOnline, onSele
                 </small>
               </span>
               <span className="k">{r.calories} kcal</span>
-              <button className="btn btn-outline btn-sm" onClick={() => onSelectOnline(r)}>
+              <button className="btn btn-outline btn-sm" onClick={() => onSelectOnline(r, activeMeal)}>
                 加入
               </button>
             </div>

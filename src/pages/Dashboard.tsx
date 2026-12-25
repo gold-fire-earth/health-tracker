@@ -13,7 +13,8 @@ import { buildSuggestions } from '../utils/suggest';
 import { loadStats, type DayStat } from '../utils/stats';
 import { calcMacroTargets } from '../utils/tdee';
 import { todayKey } from '../utils/date';
-import type { Recipe } from '../db/database';
+import { cachedIdentity } from '../utils/portalAuth';
+import { db, type Recipe } from '../db/database';
 
 const MEALS = [
   { key: 'breakfast', label: '早餐' },
@@ -46,7 +47,7 @@ const MEAL_LABEL: Record<Recipe['mealType'], string> = {
   snack: '加餐',
 };
 
-export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void }) {
+export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey, date?: string) => void }) {
   const today = todayKey();
   const profile = useGoalStore((s) => s.profile);
   const todayTarget = useGoalStore((s) => s.todayTarget);
@@ -54,6 +55,7 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
   const logs = useFoodLogStore((s) => s.logs);
   const loadFood = useFoodLogStore((s) => s.loadByDate);
   const addFood = useFoodLogStore((s) => s.add);
+  const removeFood = useFoodLogStore((s) => s.remove);
   const activities = useActivityLogStore((s) => s.logs);
   const loadActivity = useActivityLogStore((s) => s.loadByDate);
   const recipes = useRecipeStore((s) => s.recipes);
@@ -63,9 +65,13 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
   const [weightInput, setWeightInput] = useState('');
   const [shuffle, setShuffle] = useState(0);
   const [week, setWeek] = useState<DayStat[]>([]);
-  const [foodOpen, setFoodOpen] = useState(false);
+  const [recentIds, setRecentIds] = useState<number[]>([]);
+  const [selectorMeal, setSelectorMeal] = useState<Recipe['mealType'] | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const weightRef = useRef<HTMLInputElement>(null);
+
+  const portalUser = cachedIdentity();
 
   useEffect(() => {
     loadFood(today);
@@ -74,12 +80,37 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
   }, [today]);
 
   useEffect(() => {
+    db.foodLogs
+      .orderBy('createdAt')
+      .reverse()
+      .limit(120)
+      .toArray()
+      .then((all) => {
+        const freq = new Map<number, number>();
+        all.forEach((l) => {
+          if (l.recipeId > 0) freq.set(l.recipeId, (freq.get(l.recipeId) || 0) + 1);
+        });
+        setRecentIds(
+          Array.from(freq.entries())
+            .sort((a, b) => b[1] - a[1])
+            .map(([id]) => id),
+        );
+      });
+  }, [logs.length]);
+
+  useEffect(() => {
     loadStats(today, 7).then(setWeek);
   }, [today, logs, activities]);
 
   useEffect(() => {
     if (!weightInput && profile) setWeightInput(String(profile.weight));
   }, [profile]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), toast.undo ? 6000 : 3000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   const target = useMemo(() => {
     if (todayTarget) return todayTarget;
@@ -132,14 +163,16 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
 
   const suggestion = suggestions.length ? suggestions[shuffle % suggestions.length] : null;
   const meal = nextMeal();
-  const remaining = target ? Math.round(target.calorieTarget - totals.calories + totals.burned) : 0;
-  const progress = target ? Math.min(100, (totals.calories / target.calorieTarget) * 100) : 0;
-  const over = target ? totals.calories > target.calorieTarget : false;
+  const netIntake = totals.calories - totals.burned;
+  const remaining = target ? Math.round(target.calorieTarget - netIntake) : 0;
+  const over = target ? remaining < 0 : false;
+  const progress = target ? Math.min(100, Math.max(0, (netIntake / target.calorieTarget) * 100)) : 0;
 
   const addSuggestion = async () => {
     if (!suggestion) return;
+    const addedIds: number[] = [];
     for (const item of suggestion.items) {
-      await addFood({
+      const id = await addFood({
         date: today,
         mealType: meal,
         recipeId: item.recipe.id!,
@@ -150,28 +183,45 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
         carbs: item.recipe.carbs,
         fat: item.recipe.fat,
       });
+      addedIds.push(id);
     }
     setShuffle((v) => v + 1);
-  };
-
-  const addOne = async (recipe: Recipe, mealType: Recipe['mealType']) => {
-    await addFood({
-      date: today,
-      mealType,
-      recipeId: recipe.id!,
-      recipeName: recipe.name,
-      servings: 1,
-      calories: recipe.calories,
-      protein: recipe.protein,
-      carbs: recipe.carbs,
-      fat: recipe.fat,
+    setToast({
+      text: `已将 ${addedIds.length} 项建议加入${MEAL_LABEL[meal]}`,
+      undo: () => {
+        Promise.all(addedIds.map((id) => removeFood(id)));
+      },
     });
   };
 
-  const addOnline = async (result: OnlineResult) => {
-    await addFood({
+  const addBatch = async (list: Recipe[], mealType: Recipe['mealType']) => {
+    const addedIds: number[] = [];
+    for (const recipe of list) {
+      const id = await addFood({
+        date: today,
+        mealType,
+        recipeId: recipe.id!,
+        recipeName: recipe.name,
+        servings: 1,
+        calories: recipe.calories,
+        protein: recipe.protein,
+        carbs: recipe.carbs,
+        fat: recipe.fat,
+      });
+      addedIds.push(id);
+    }
+    setToast({
+      text: `已加入 ${list.length} 项到${MEAL_LABEL[mealType]}`,
+      undo: () => {
+        Promise.all(addedIds.map((id) => removeFood(id)));
+      },
+    });
+  };
+
+  const addOnline = async (result: OnlineResult, mealType: Recipe['mealType']) => {
+    const id = await addFood({
       date: today,
-      mealType: meal,
+      mealType,
       recipeId: -1,
       recipeName: result.name,
       servings: 1,
@@ -180,12 +230,19 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
       carbs: result.carbs,
       fat: result.fat,
     });
+    setToast({
+      text: `已加入 ${result.name} 到${MEAL_LABEL[mealType]}`,
+      undo: () => {
+        removeFood(id);
+      },
+    });
   };
 
   const saveWeightNow = async () => {
     const w = Number(weightInput);
     if (!w || w <= 0 || w > 500) return;
     await Promise.all([updateWeight(w), saveWeight(today, w)]);
+    setToast({ text: `今日体重已记为 ${w} kg` });
   };
 
   const now = new Date();
@@ -248,9 +305,12 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
       </div>
 
       <p className="greeting">
-        {greeting}，{profile.displayName || '你'}
+        {greeting}，{profile.displayName || portalUser?.preferred_username || '你'}
         <small>
-          今天还有 {remaining} kcal 余量 · 蛋白还差 {Math.max(0, Math.round((target?.proteinTarget ?? 0) - totals.protein))} g
+          {over
+            ? `今日净摄入已超出 ${Math.abs(remaining)} kcal`
+            : `今天还有 ${remaining} kcal 余量`}
+          {' · '}蛋白还差 {Math.max(0, Math.round((target?.proteinTarget ?? 0) - totals.protein))} g
         </small>
       </p>
 
@@ -267,19 +327,22 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
           />
 
           <div className="qa-row">
-            <button className="qa primary" onClick={() => setFoodOpen(true)}>
+            <button className="qa primary" onClick={() => setSelectorMeal(meal)}>
               <b>记一餐</b>
-              <span>搜索或建议</span>
+              <span>搜库 / AI 估算</span>
             </button>
             <button className="qa" onClick={() => setActivityOpen(true)}>
               <b>记运动</b>
-              <span>按时长算</span>
+              <span>按时长或手填</span>
             </button>
             <button
               className="qa"
               onClick={() => {
-                weightRef.current?.focus();
-                weightRef.current?.select();
+                weightRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                window.setTimeout(() => {
+                  weightRef.current?.focus();
+                  weightRef.current?.select();
+                }, 180);
               }}
             >
               <b>称重</b>
@@ -322,7 +385,7 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
               余 <b>{remaining}</b>
             </span>
             <span style={{ marginLeft: 'auto' }}>
-              <span className="seal ok" style={{ padding: '2px 6px', fontSize: 11, transform: 'none' }}>
+              <span className={over ? 'seal' : 'seal ok'} style={{ padding: '2px 6px', fontSize: 11, transform: 'none' }}>
                 {over ? '超标' : '目标内'}
               </span>
             </span>
@@ -343,23 +406,28 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
                 {items.length === 0 ? (
                   <div className="empty">
                     <span>还没写</span>
-                    <button onClick={() => onGoTo('log')}>＋ 记一餐</button>
+                    <button onClick={() => setSelectorMeal(m.key)}>＋ 记{m.label}</button>
                   </div>
                 ) : (
-                  items.map((item) => (
-                    <button key={item.id} className="entry" onClick={() => onGoTo('log')}>
-                      <span className="t">{timeLabel(item.createdAt)}</span>
-                      <span className="name">
-                        {item.recipeName}
-                        <small>
-                          {item.servings !== 1 ? `${item.servings} 份 · ` : ''}
-                          P {p1(item.protein * item.servings)} g
-                        </small>
-                      </span>
-                      <i className="leader" />
-                      <span className="kcal">{Math.round(item.calories * item.servings)}</span>
+                  <>
+                    {items.map((item) => (
+                      <button key={item.id} className="entry" onClick={() => onGoTo('log', today)}>
+                        <span className="t">{timeLabel(item.createdAt)}</span>
+                        <span className="name">
+                          {item.recipeName}
+                          <small>
+                            {item.servings !== 1 ? `${item.servings} 份 · ` : ''}
+                            P {p1(item.protein * item.servings)} g
+                          </small>
+                        </span>
+                        <i className="leader" />
+                        <span className="kcal">{Math.round(item.calories * item.servings)}</span>
+                      </button>
+                    ))}
+                    <button className="addline" onClick={() => setSelectorMeal(m.key)}>
+                      <i>＋</i>再记一条到{m.label}
                     </button>
-                  ))
+                  </>
                 )}
               </section>
             );
@@ -374,7 +442,7 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
             {activities.length === 0 ? (
               <div className="empty">
                 <span>今天还没有动</span>
-                <button onClick={() => onGoTo('log')}>＋ 记运动</button>
+                <button onClick={() => setActivityOpen(true)}>＋ 记运动</button>
               </div>
             ) : (
               activities.map((a) => (
@@ -412,7 +480,7 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
               </div>
             </div>
             <p className="note" style={{ marginTop: 10 }}>
-              这一页写得差不多了。数据随门户账号保存，本机离线可用；换设备前在「我」里导出 JSON。
+              这一页写得差不多了。数据目前保存在这台设备的浏览器中，离线可用；换设备前请在「我」里导出 JSON。
             </p>
           </section>
         </div>
@@ -470,11 +538,19 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
           <div className="panel">
             <div className="panel-h">
               <span>账号</span>
-              <b>门户</b>
+              <b>{portalUser ? '门户已登录' : '本机离线'}</b>
             </div>
             <p className="note" style={{ margin: 0 }}>
-              已通过 WayneApps 门户登录，这里是 <b>{profile.displayName || '本机用户'}</b> 的日课。
-              数据保存在这台设备的 IndexedDB，可从「我」导出 JSON。
+              {portalUser ? (
+                <>
+                  已通过 WayneApps 门户登录，当前身份 <b>{portalUser.preferred_username}</b>。
+                </>
+              ) : (
+                <>
+                  当前处于本机离线模式，使用 <b>{profile.displayName || '本机用户'}</b> 的日课。
+                </>
+              )}
+              数据暂存于本机 IndexedDB，可在「我」中导出 JSON 或配置云同步。
             </p>
             <button className="linkish" style={{ marginTop: 8 }} onClick={() => onGoTo('me')}>
               看看数据与设置
@@ -487,16 +563,32 @@ export default function Dashboard({ onGoTo }: { onGoTo: (tab: TabKey) => void })
         </aside>
       </div>
 
-      {foodOpen && (
+      {selectorMeal && (
         <FoodSelector
-          mealType={meal}
-          recentRecipeIds={logs.map((l) => l.recipeId).filter((id) => id > 0)}
+          mealType={selectorMeal}
+          recentRecipeIds={recentIds}
           onSelectOnline={addOnline}
-          onSelectBatch={(list) => Promise.all(list.map((r) => addOne(r, meal)))}
-          onClose={() => setFoodOpen(false)}
+          onSelectBatch={addBatch}
+          onClose={() => setSelectorMeal(null)}
         />
       )}
       {activityOpen && <ActivitySheet date={today} onClose={() => setActivityOpen(false)} />}
+
+      {toast && (
+        <div className="toast">
+          <span>{toast.text}</span>
+          {toast.undo && (
+            <button
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+            >
+              撤销
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

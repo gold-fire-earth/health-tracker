@@ -5,7 +5,7 @@ interface FoodLogStore {
   logs: FoodLog[];
   loading: boolean;
   loadByDate: (date: string) => Promise<void>;
-  add: (log: Omit<FoodLog, 'id' | 'createdAt'>) => Promise<void>;
+  add: (log: Omit<FoodLog, 'id' | 'createdAt'>) => Promise<number>;
   remove: (id: number) => Promise<void>;
   updateServings: (id: number, servings: number) => Promise<void>;
 }
@@ -25,6 +25,7 @@ export const useFoodLogStore = create<FoodLogStore>((set) => ({
     const id = await db.foodLogs.add(entry as FoodLog);
     const saved = { ...entry, id } as FoodLog;
     set((s) => ({ logs: [...s.logs, saved] }));
+    return id;
   },
 
   remove: async (id) => {

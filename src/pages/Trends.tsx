@@ -19,7 +19,7 @@ function weekday(dateKey: string) {
   return WEEK_DAYS[new Date(y, m - 1, d).getDay()];
 }
 
-export default function Trends({ onGoTo }: { onGoTo: (tab: 'log') => void }) {
+export default function Trends({ onGoTo }: { onGoTo: (tab: 'log', date?: string) => void }) {
   const today = todayKey();
   const profile = useGoalStore((s) => s.profile);
   const todayTarget = useGoalStore((s) => s.todayTarget);
@@ -111,6 +111,8 @@ export default function Trends({ onGoTo }: { onGoTo: (tab: 'log') => void }) {
                   return (
                     <tr
                       key={d.date}
+                      onClick={() => onGoTo('log', d.date)}
+                      title={`点击查看或补记 ${d.date}`}
                       className={[d.entries === 0 ? 'empty-row' : '', over ? 'over' : '', isToday ? 'today' : '']
                         .filter(Boolean)
                         .join(' ')}
@@ -196,7 +198,7 @@ export default function Trends({ onGoTo }: { onGoTo: (tab: 'log') => void }) {
             </div>
 
             <div className="spread-foot">
-              <span>数据随门户账号保存 · 可导出 JSON / CSV</span>
+              <span>数据保存在本机 · 可导出 JSON / CSV</span>
               <span>P. {Math.ceil((Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000) + 1) / 7)}</span>
             </div>
           </div>
@@ -226,20 +228,22 @@ export default function Trends({ onGoTo }: { onGoTo: (tab: 'log') => void }) {
                   .filter(Boolean)
                   .join(' ');
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={d.date}
                     className={classes}
-                    title={`${d.date} · ${status}`}
+                    onClick={() => onGoTo('log', d.date)}
+                    title={`${d.date} · ${status}（点击查看或补记）`}
                   >
                     <b>{Number(d.date.slice(8))}</b>
                     <small>{hasLog ? Math.round(d.intake) : '—'}</small>
-                  </div>
+                  </button>
                 );
               })}
             </div>
 
             <p className="note" style={{ margin: '10px 0 0' }}>
-              绿格为目标内，红格为超标，虚线为未记录，橙框为今天。
+              绿格为目标内，红格为超标，虚线为未记录，橙框为今天；点击任一日期可跳转查看或补记。
             </p>
 
             <div className="spread-foot">
@@ -327,7 +331,7 @@ export default function Trends({ onGoTo }: { onGoTo: (tab: 'log') => void }) {
             </div>
 
             <div className="spread-foot">
-              <span>数据随门户账号保存 · 可导出 JSON / CSV</span>
+              <span>数据保存在本机 · 可导出 JSON / CSV</span>
               <span>P. {Math.ceil((Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000) + 1) / 7)}</span>
             </div>
           </div>
